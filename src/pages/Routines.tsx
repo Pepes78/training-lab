@@ -1,7 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useApp, useCatalog } from '@/store/useApp'
-import { allSlots, deloadWeek, GOAL_LABEL, LEVEL_LABEL, slotsOfDay, type Routine } from '@/types/routine'
+import {
+  allSlots,
+  deloadWeek,
+  GOAL_LABEL,
+  LEVEL_LABEL,
+  slotsOfDay,
+  type Routine,
+  type Slot,
+} from '@/types/routine'
+import { SlotEditorSheet } from '@/components/SlotEditor'
 import type { Cycle } from '@/types/logs'
 import { Badge, Button, Card, NumberField, SectionTitle, Sheet } from '@/components/ui'
 import { formatLong, mondayOfCurrentWeek } from '@/lib/date'
@@ -176,7 +185,10 @@ export default function Routines() {
       <DeleteCycleSheet cycle={deletingCycle} onClose={() => setDeletingCycle(null)} />
 
       <ImportSheet open={importing} onClose={() => setImporting(false)} onImport={importRoutine} />
-      <DetailSheet routine={detail} onClose={() => setDetail(null)} />
+      <DetailSheet
+        routine={detail ? (routines.find((r) => r.id === detail.id) ?? null) : null}
+        onClose={() => setDetail(null)}
+      />
       <StartSheet
         routine={starting}
         onClose={() => setStarting(null)}
@@ -427,25 +439,35 @@ function ImportSheet({
 
 function DetailSheet({ routine, onClose }: { routine: Routine | null; onClose: () => void }) {
   const catalog = useCatalog()
+  const [editing, setEditing] = useState<Slot | null>(null)
   if (!routine) return null
 
   return (
+    <>
     <Sheet open onClose={onClose} title={routine.name}>
       <div className="space-y-4">
+        <p className="text-[11px] text-ink-muted">Toca un ejercicio para cambiarlo o editarlo.</p>
         {routine.days.map((d) => (
           <div key={d.id}>
             <h4 className="text-[13px] font-semibold text-ink">{d.name}</h4>
             {d.focus && <p className="text-[11px] text-ink-muted">{d.focus}</p>}
             <div className="mt-1.5 space-y-1">
               {slotsOfDay(d).map((s) => (
-                <div key={s.slotId} className="flex items-baseline gap-2 text-[12px]">
+                <button
+                  key={s.slotId}
+                  onClick={() => setEditing(s)}
+                  className="flex w-full items-baseline gap-2 rounded-md px-1.5 py-1.5 text-left text-[12px] hover:bg-surface-sunken"
+                >
                   <span className="flex-1 text-ink-secondary">
                     {catalog[s.exerciseId]?.name.es ?? s.exerciseId}
                   </span>
                   <span className="num shrink-0 text-ink-muted">
                     {s.sets} × {s.repRange[0]}–{s.repRange[1]}
                   </span>
-                </div>
+                  <span className="shrink-0 text-ink-muted" aria-hidden>
+                    ✎
+                  </span>
+                </button>
               ))}
             </div>
           </div>
@@ -467,6 +489,8 @@ function DetailSheet({ routine, onClose }: { routine: Routine | null; onClose: (
         )}
       </div>
     </Sheet>
+    <SlotEditorSheet routineId={routine.id} slot={editing} onClose={() => setEditing(null)} />
+    </>
   )
 }
 

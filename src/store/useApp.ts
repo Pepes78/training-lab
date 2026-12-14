@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { Exercise } from '@/types/catalog'
-import type { Routine } from '@/types/routine'
+import type { Routine, Slot } from '@/types/routine'
 import { routineSchema } from '@/types/routine'
 import type {
   BodyMetric,
@@ -34,6 +34,30 @@ interface TrainPos {
   week: number
   dayIdx: number
   exIdx: number
+}
+
+/** Campos de un ejercicio de la rutina que se pueden editar de forma permanente. */
+export type SlotPatch = Partial<Pick<Slot, 'exerciseId' | 'sets' | 'repRange' | 'restSec' | 'notes'>>
+
+function applySlotPatch(routine: Routine, slotId: string, patch: SlotPatch): Routine {
+  return {
+    ...routine,
+    days: routine.days.map((d) => ({
+      ...d,
+      blocks: d.blocks.map((b) => ({
+        ...b,
+        exercises: b.exercises.map((s) => {
+          if (s.slotId !== slotId) return s
+          const next: Slot = { ...s, ...patch }
+          // Si el nuevo ejercicio era una alternativa, deja de ser alternativa de si mismo.
+          if (patch.exerciseId && patch.exerciseId !== s.exerciseId) {
+            next.substitutions = s.substitutions.filter((id) => id !== patch.exerciseId)
+          }
+          return next
+        }),
+      })),
+    })),
+  }
 }
 
 interface AppState {
@@ -76,6 +100,13 @@ interface AppState {
 
   logSet: (input: Omit<SetLog, 'id' | 'completedAt'> & { id?: string }) => Promise<void>
   removeSet: (id: string) => Promise<void>
+
+  updateSlot: (
+    routineId: string,
+    slotId: string,
+    patch: SlotPatch,
+    fromWeek?: number,
+  ) => Promise<void>
 
   setOverride: (week: number, slotId: string, exerciseId: string, reason?: string) => Promise<void>
   clearOverride: (week: number, slotId: string) => Promise<void>
@@ -285,6 +316,32 @@ export const useApp = create<AppState>((set, get) => ({
     await get().refresh()
   },
 
+  async updateSlot(routineId, slotId, patch, fromWeek = 1) {
+    const { routines, cycle, overrides } = get()
+
+    // Plantilla: los ciclos futuros de esta rutina nacen ya con el cambio.
+    const template = routines.find((r) => r.id === routineId)
+    if (template) await db.saveRoutine(applySlotPatch(template, slotId, patch))
+
+    // Ciclo activo: guarda una copia congelada, asi que hay que tocarla tambien.
+    // Los ciclos terminados no se tocan: su historial sigue siendo fiel.
+    if (cycle && cycle.routineId === routineId) {
+      await db.saveCycle({
+        ...cycle,
+        routineSnapshot: applySlotPatch(cycle.routineSnapshot, slotId, patch),
+      })
+      // Una sustitucion de semana apuntaria al ejercicio viejo: ya no tiene sentido.
+      if (patch.exerciseId) {
+        for (const o of overrides) {
+          if (o.cycleId === cycle.id && o.slotId === slotId && o.week >= fromWeek) {
+            await db.deleteOverride(o.id)
+          }
+        }
+      }
+    }
+    await get().refresh()
+  },
+
   async setOverride(week, slotId, exerciseId, reason) {
     const { cycle, overrides } = get()
     if (!cycle) return
@@ -393,14 +450,21 @@ export function lastSetsForSlot(
   cycleId: string,
   slotId: string,
   beforeWeek: number,
+  exerciseId?: string,
 ): { week: number; sets: SetLog[] } | null {
   const relevant = sessions
     .filter((s) => s.cycleId === cycleId && s.week < beforeWeek)
     .sort((a, b) => b.week - a.week || b.date.localeCompare(a.date))
 
+  // Con `exerciseId`, solo cuentan las series de ese ejercicio: tras cambiar el
+  // ejercicio del hueco, el peso del anterior no vale para el nuevo.
   for (const session of relevant) {
     const sets = setLogs.filter(
-      (l) => l.sessionId === session.id && l.slotId === slotId && !l.isWarmup,
+      (l) =>
+        l.sessionId === session.id &&
+        l.slotId === slotId &&
+        !l.isWarmup &&
+        (exerciseId === undefined || l.exerciseId === exerciseId),
     )
     if (sets.length > 0) return { week: session.week, sets: sets.sort((a, b) => a.setIndex - b.setIndex) }
   }
@@ -408,24 +472,27 @@ export function lastSetsForSlot(
 }
 
 /**
- * Ultima sesion registrada de un ejercicio en CUALQUIER ciclo (excluyendo
- * `excludeCycleId`, normalmente el activo). El slotId ancla el historial a
- * una rutina concreta, asi que al empezar una rutina nueva lastSetsForSlot
- * siempre da "primera vez" aunque el ejercicio ya se haya entrenado antes:
- * esto permite recuperar el ultimo peso usado en la rutina anterior.
+ * Ultima sesion registrada de un ejercicio en CUALQUIER ciclo. El slotId ancla
+ * el historial a una rutina y hueco concretos, asi que al empezar una rutina
+ * nueva (o cambiar el ejercicio de un hueco) lastSetsForSlot da "primera vez"
+ * aunque el ejercicio ya se haya entrenado: esto recupera el ultimo peso usado.
+ *
+ * `now` deja fuera lo que ya es de la semana en curso del ciclo activo (o
+ * posterior), para no confundir lo registrado hoy con el punto de partida.
  */
 export function lastSetsForExercise(
   sessions: Session[],
   setLogs: SetLog[],
   exerciseId: string,
-  excludeCycleId?: string,
+  now?: { cycleId: string; week: number },
 ): { date: string; sets: SetLog[] } | null {
   const sessionById = new Map(sessions.map((s) => [s.id, s]))
   const byDate = new Map<string, SetLog[]>()
   for (const log of setLogs) {
     if (log.isWarmup || log.exerciseId !== exerciseId) continue
     const session = sessionById.get(log.sessionId)
-    if (!session || session.cycleId === excludeCycleId) continue
+    if (!session) continue
+    if (now && session.cycleId === now.cycleId && session.week >= now.week) continue
     const list = byDate.get(session.date) ?? []
     list.push(log)
     byDate.set(session.date, list)

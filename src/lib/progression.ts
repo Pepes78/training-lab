@@ -89,7 +89,7 @@ export function suggestNext(
         weightKg: priorWeight,
         repRange: slot.repRange,
         targetRIR: rir,
-        rationale: `Nuevo en esta rutina. En la anterior llegaste a ${priorWeight} kg (${repsList} reps) en este ejercicio: usalo como punto de partida.`,
+        rationale: `Nuevo en este hueco. La ultima vez que hiciste este ejercicio llegaste a ${priorWeight} kg (${repsList} reps): usalo como punto de partida.`,
         basis: 'carried-over',
       }
     }

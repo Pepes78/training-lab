@@ -22,6 +22,7 @@ import { WeightPicker } from '@/components/WeightPicker'
 import { RestBar } from '@/components/RestBar'
 import { ChipSelect, rangeValues } from '@/components/ChipSelect'
 import { ExerciseDemo } from '@/components/ExerciseDemo'
+import { SlotEditorSheet } from '@/components/SlotEditor'
 import { Badge, Button, Card, EmptyState, Sheet } from '@/components/ui'
 
 /* ============================================================================
@@ -72,6 +73,7 @@ export default function Train() {
   const [picker, setPicker] = useState(false)
   const [demo, setDemo] = useState<{ exercise: Exercise; note?: string } | null>(null)
   const [swapping, setSwapping] = useState<{ slot: Slot; exercise: Exercise } | null>(null)
+  const [editing, setEditing] = useState<Slot | null>(null)
 
   if (!cycle) {
     return (
@@ -108,11 +110,13 @@ export default function Train() {
 
   const doneHere = setsFor(slot)
   const targetSets = prescribedSets(routine, slot, week)
-  const last = lastSetsForSlot(sessions, setLogs, cycle.id, slot.slotId, week)
-  // Si nunca se hizo este slot en esta rutina, mira si el ejercicio ya se
-  // entreno en una rutina anterior para no arrancar de cero.
+  const last = lastSetsForSlot(sessions, setLogs, cycle.id, slot.slotId, week, slot.exerciseId)
+  // Si este hueco no tiene historial de este ejercicio, mira si el ejercicio ya
+  // se entreno en otra rutina (o antes de cambiarlo de sitio) para no arrancar de cero.
   const priorRoutine =
-    last || !exercise ? null : lastSetsForExercise(sessions, setLogs, exercise.id, cycle.id)
+    last || !exercise
+      ? null
+      : lastSetsForExercise(sessions, setLogs, exercise.id, { cycleId: cycle.id, week })
 
   return (
     <div className="space-y-4">
@@ -161,7 +165,7 @@ export default function Train() {
       {/* ── Ejercicio en curso ── */}
       {exercise ? (
         <ExerciseFocus
-          key={`${day.id}-${slot.slotId}-${week}`}
+          key={`${day.id}-${slot.slotId}-${week}-${exercise.id}`}
           slot={slot}
           exercise={exercise}
           originalExercise={catalog[slot.exerciseId]}
@@ -286,7 +290,18 @@ export default function Train() {
         catalogList={catalogList}
         week={week}
         onClose={() => setSwapping(null)}
+        onEditPermanent={() => {
+          if (swapping) setEditing(swapping.slot)
+          setSwapping(null)
+        }}
         currentOverrideId={swapping ? overrideFor(swapping.slot.slotId)?.replacementExerciseId : undefined}
+      />
+
+      <SlotEditorSheet
+        routineId={cycle.routineId}
+        slot={editing}
+        fromWeek={week}
+        onClose={() => setEditing(null)}
       />
     </div>
   )
@@ -506,7 +521,7 @@ function ExerciseFocus({
                   : suggestion.basis === 'first-time'
                     ? 'Primera vez'
                     : suggestion.basis === 'carried-over'
-                      ? 'De rutina anterior'
+                      ? 'Ultimo peso conocido'
                       : 'Manten carga'}
           </span>
         </div>
@@ -756,12 +771,14 @@ function SwapSheet({
   catalogList,
   week,
   onClose,
+  onEditPermanent,
   currentOverrideId,
 }: {
   state: { slot: Slot; exercise: Exercise } | null
   catalogList: Exercise[]
   week: number
   onClose: () => void
+  onEditPermanent: () => void
   currentOverrideId?: string
 }) {
   const { setOverride, clearOverride } = useApp()
@@ -771,9 +788,13 @@ function SwapSheet({
 
   return (
     <Sheet open onClose={onClose} title="Cambiar ejercicio">
+      <Button variant="primary" className="mb-3 w-full" onClick={onEditPermanent}>
+        Cambiar o editar para siempre
+      </Button>
+
       <p className="mb-3 text-[12px] leading-relaxed text-ink-secondary">
-        El cambio se aplica <strong className="font-semibold text-ink">solo a la semana {week}</strong>.
-        La semana siguiente vuelve automaticamente a {state.exercise.name.es}, sin que tengas que
+        O sustituye <strong className="font-semibold text-ink">solo la semana {week}</strong>: la
+        semana siguiente vuelve automaticamente a {state.exercise.name.es}, sin que tengas que
         deshacer nada. Las series quedan registradas a nombre del ejercicio que hagas de verdad.
       </p>
 
