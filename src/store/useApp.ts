@@ -39,9 +39,19 @@ interface TrainPos {
 /** Campos de un ejercicio de la rutina que se pueden editar de forma permanente. */
 export type SlotPatch = Partial<Pick<Slot, 'exerciseId' | 'sets' | 'repRange' | 'restSec' | 'notes'>>
 
-function applySlotPatch(routine: Routine, slotId: string, patch: SlotPatch): Routine {
+function applySlotPatch(
+  routine: Routine,
+  slotId: string,
+  patch: SlotPatch,
+  customExercise?: Exercise,
+): Routine {
+  const hasCustom = customExercise && routine.customExercises.some((e) => e.id === customExercise.id)
   return {
     ...routine,
+    customExercises:
+      customExercise && !hasCustom
+        ? [...routine.customExercises, customExercise]
+        : routine.customExercises,
     days: routine.days.map((d) => ({
       ...d,
       blocks: d.blocks.map((b) => ({
@@ -106,6 +116,7 @@ interface AppState {
     slotId: string,
     patch: SlotPatch,
     fromWeek?: number,
+    customExercise?: Exercise,
   ) => Promise<void>
 
   setOverride: (week: number, slotId: string, exerciseId: string, reason?: string) => Promise<void>
@@ -316,19 +327,19 @@ export const useApp = create<AppState>((set, get) => ({
     await get().refresh()
   },
 
-  async updateSlot(routineId, slotId, patch, fromWeek = 1) {
+  async updateSlot(routineId, slotId, patch, fromWeek = 1, customExercise) {
     const { routines, cycle, overrides } = get()
 
     // Plantilla: los ciclos futuros de esta rutina nacen ya con el cambio.
     const template = routines.find((r) => r.id === routineId)
-    if (template) await db.saveRoutine(applySlotPatch(template, slotId, patch))
+    if (template) await db.saveRoutine(applySlotPatch(template, slotId, patch, customExercise))
 
     // Ciclo activo: guarda una copia congelada, asi que hay que tocarla tambien.
     // Los ciclos terminados no se tocan: su historial sigue siendo fiel.
     if (cycle && cycle.routineId === routineId) {
       await db.saveCycle({
         ...cycle,
-        routineSnapshot: applySlotPatch(cycle.routineSnapshot, slotId, patch),
+        routineSnapshot: applySlotPatch(cycle.routineSnapshot, slotId, patch, customExercise),
       })
       // Una sustitucion de semana apuntaria al ejercicio viejo: ya no tiene sentido.
       if (patch.exerciseId) {
@@ -405,10 +416,12 @@ export const useApp = create<AppState>((set, get) => ({
  */
 export function useCatalog(): Record<string, Exercise> {
   const routines = useApp((s) => s.routines)
+  const cycle = useApp((s) => s.cycle)
   const map: Record<string, Exercise> = Object.fromEntries(CATALOG.map((e) => [e.id, e]))
   for (const r of routines) {
     for (const e of r.customExercises) map[e.id] = e
   }
+  for (const e of cycle?.routineSnapshot.customExercises ?? []) map[e.id] ??= e
   return map
 }
 

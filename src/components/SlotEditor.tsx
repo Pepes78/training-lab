@@ -1,6 +1,19 @@
 import { useMemo, useState } from 'react'
 import { useApp, useCatalog, useCatalogList } from '@/store/useApp'
 import type { Slot } from '@/types/routine'
+import {
+  EQUIPMENT,
+  EQUIPMENT_LABEL,
+  MOVEMENT_PATTERNS,
+  MUSCLES,
+  MUSCLE_LABEL,
+  PATTERN_LABEL,
+  type Equipment,
+  type Exercise,
+  type MovementPattern,
+  type Muscle,
+  type SetMetric,
+} from '@/types/catalog'
 import { rankSubstitutions } from '@/lib/substitutions'
 import { Button, NumberField, Sheet } from '@/components/ui'
 
@@ -13,6 +26,14 @@ import { Button, NumberField, Sheet } from '@/components/ui'
  * ========================================================================== */
 
 const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+
+const selectClass =
+  'h-11 w-full rounded-lg border border-hairline bg-white px-3 text-[14px] text-ink focus:border-accent focus:outline-none'
+
+const slugify = (name: string) =>
+  normalize(name)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'ejercicio'
 
 export function SlotEditorSheet({
   routineId,
@@ -63,14 +84,49 @@ function SlotEditorBody({
   const [notes, setNotes] = useState(slot.notes ?? '')
   const [saving, setSaving] = useState(false)
 
+  // Ejercicio propio creado en este editor: se guarda junto con el resto al pulsar Guardar.
+  const [pending, setPending] = useState<Exercise | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [newName, setNewName] = useState('')
+  const [newMuscle, setNewMuscle] = useState<Muscle>('chest')
+  const [newEquipment, setNewEquipment] = useState<Equipment>('machine')
+  const [newPattern, setNewPattern] = useState<MovementPattern>('other')
+  const [newMetric, setNewMetric] = useState<SetMetric>('reps')
+
   const original = catalog[slot.exerciseId]
-  const chosen = catalog[exerciseId]
+  const chosen = pending && pending.id === exerciseId ? pending : catalog[exerciseId]
+
+  const createExercise = () => {
+    const name = newName.trim()
+    if (!name) return
+    const base = slugify(name)
+    let id = base
+    for (let n = 2; catalog[id]; n++) id = `${base}-${n}`
+    setPending({
+      id,
+      name: { es: name },
+      pattern: newPattern,
+      equipment: newEquipment,
+      primary: [{ muscle: newMuscle, factor: 1 }],
+      secondary: [],
+      isUnilateral: false,
+      defaultMetric: newMetric,
+      cues: [],
+      aliases: [],
+      isRegression: false,
+      isCustom: true,
+    })
+    setExerciseId(id)
+    setCreating(false)
+    setPicking(false)
+    setQuery('')
+  }
 
   const options = useMemo(() => {
     const q = normalize(query.trim())
     if (q) {
       return catalogList
-        .filter((e) => normalize(`${e.name.es} ${e.name.en}`).includes(q))
+        .filter((e) => normalize(`${e.name.es} ${e.name.en ?? ''}`).includes(q))
         .slice(0, 40)
         .map((exercise) => ({ exercise, reason: '' }))
     }
@@ -94,6 +150,7 @@ function SlotEditorBody({
         notes: notes.trim() === '' ? undefined : notes.trim(),
       },
       fromWeek,
+      pending && pending.id === exerciseId ? pending : undefined,
     )
     setSaving(false)
     onClose()
@@ -125,8 +182,108 @@ function SlotEditorBody({
             </p>
           )}
 
-          {picking && (
+          {picking && creating && (
+            <div className="mt-2 space-y-3 rounded-lg border border-hairline bg-surface-sunken/60 p-3">
+              <h4 className="text-[13px] font-semibold text-ink">Ejercicio propio</h4>
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-ink-muted">
+                  Nombre
+                </span>
+                <input
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="Ej. Press en maquina convergente"
+                  className={selectClass}
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-ink-muted">
+                  Musculo principal
+                </span>
+                <select
+                  value={newMuscle}
+                  onChange={(e) => setNewMuscle(e.target.value as Muscle)}
+                  className={selectClass}
+                >
+                  {MUSCLES.map((m) => (
+                    <option key={m} value={m}>
+                      {MUSCLE_LABEL[m]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-ink-muted">
+                  Material
+                </span>
+                <select
+                  value={newEquipment}
+                  onChange={(e) => setNewEquipment(e.target.value as Equipment)}
+                  className={selectClass}
+                >
+                  {EQUIPMENT.map((q) => (
+                    <option key={q} value={q}>
+                      {EQUIPMENT_LABEL[q]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-ink-muted">
+                  Tipo de movimiento
+                </span>
+                <select
+                  value={newPattern}
+                  onChange={(e) => setNewPattern(e.target.value as MovementPattern)}
+                  className={selectClass}
+                >
+                  {MOVEMENT_PATTERNS.map((m) => (
+                    <option key={m} value={m}>
+                      {PATTERN_LABEL[m]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-ink-muted">
+                  Se mide en
+                </span>
+                <select
+                  value={newMetric}
+                  onChange={(e) => setNewMetric(e.target.value as SetMetric)}
+                  className={selectClass}
+                >
+                  <option value="reps">Repeticiones</option>
+                  <option value="seconds">Segundos</option>
+                </select>
+              </label>
+              <div className="flex gap-2">
+                <Button className="flex-1" onClick={() => setCreating(false)}>
+                  Volver
+                </Button>
+                <Button
+                  variant="primary"
+                  className="flex-1"
+                  onClick={createExercise}
+                  disabled={!newName.trim()}
+                >
+                  Usar este ejercicio
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {picking && !creating && (
             <div className="mt-2">
+              <Button
+                className="mb-2 w-full"
+                onClick={() => {
+                  setNewName(query.trim())
+                  setCreating(true)
+                }}
+              >
+                + Crear ejercicio propio{query.trim() ? `: "${query.trim()}"` : ''}
+              </Button>
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
