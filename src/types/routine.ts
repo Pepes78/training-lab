@@ -127,7 +127,7 @@ export const slotSchema = z.object({
   notes: z.string().optional(),
   /** Series de aproximacion sugeridas. No cuentan para el volumen. */
   warmupSets: z.number().int().min(0).max(6).default(0),
-  /** Se mide en reps o en segundos (planchas, isometricos). */
+  /** Reps, segundos (planchas, rodajes) o metros (carrera, trineo, ergometros). */
   metric: z.enum(METRICS).optional(),
   /** true si las reps son por lado (zancadas, remo a una mano). */
   perSide: z.boolean().default(false),
@@ -147,6 +147,11 @@ export const blockSchema = z.object({
   /** Descanso al terminar la vuelta completa del bloque. */
   restSec: z.number().int().min(0).max(600).optional(),
   label: z.string().optional(),
+  /**
+   * Semanas alternas: 'odd' solo aparece en las impares y 'even' en las pares.
+   * Sin indicar, todas. Sirve para rotar sesiones A/B dentro del mismo dia.
+   */
+  weeks: z.enum(['odd', 'even']).optional(),
   exercises: z.array(slotSchema).min(1),
 })
 
@@ -210,6 +215,19 @@ export const routineSchema = z
       dayIds.add(d.id)
     }
 
+    // Con bloques alternos, un dia no puede quedarse vacio en alguna semana.
+    for (const [i, d] of r.days.entries()) {
+      for (const week of r.durationWeeks > 1 ? [1, 2] : [1]) {
+        if (slotsOfDay(d, week).length === 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['days', i, 'blocks'],
+            message: `El dia "${d.id}" no tiene ejercicios en las semanas ${week === 1 ? 'impares' : 'pares'}`,
+          })
+        }
+      }
+    }
+
     // Los slotId anclan todo el historial: deben ser unicos en la rutina entera.
     const slotIds = new Set<string>()
     for (const [di, d] of r.days.entries()) {
@@ -245,14 +263,24 @@ export type Progression = z.infer<typeof progressionSchema>
 
 /* ── Utilidades sobre la plantilla ─────────────────────────────────────────── */
 
-/** Todos los slots de un dia, aplanando los bloques. */
-export function slotsOfDay(day: Day): Slot[] {
-  return day.blocks.flatMap((b) => b.exercises)
+/** true si el bloque toca en esa semana del ciclo. */
+export function blockInWeek(block: Block, week: number): boolean {
+  return !block.weeks || (block.weeks === 'odd') === (week % 2 === 1)
+}
+
+/**
+ * Todos los slots de un dia, aplanando los bloques. Con `week`, solo los que
+ * tocan esa semana; sin ella, tambien los de semanas alternas.
+ */
+export function slotsOfDay(day: Day, week?: number): Slot[] {
+  return day.blocks
+    .filter((b) => week === undefined || blockInWeek(b, week))
+    .flatMap((b) => b.exercises)
 }
 
 /** Todos los slots de la rutina, con su dia asociado. */
-export function allSlots(routine: Routine): Array<{ day: Day; slot: Slot }> {
-  return routine.days.flatMap((day) => slotsOfDay(day).map((slot) => ({ day, slot })))
+export function allSlots(routine: Routine, week?: number): Array<{ day: Day; slot: Slot }> {
+  return routine.days.flatMap((day) => slotsOfDay(day, week).map((slot) => ({ day, slot })))
 }
 
 export function findSlot(routine: Routine, slotId: string): { day: Day; slot: Slot } | undefined {

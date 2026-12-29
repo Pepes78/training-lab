@@ -52,6 +52,7 @@ Devuelve UNICAMENTE el objeto JSON, sin texto alrededor ni bloque de codigo mark
       "blocks": [
         {
           "type": "single",            // single | superset | circuit
+          "weeks": "odd",              // opcional: "odd" (impares) o "even" (pares) para sesiones A/B alternas; omitelo si toca siempre
           "exercises": [
             {
               "slotId": "d1-s1",       // UNICO en toda la rutina; ancla el historial
@@ -63,7 +64,7 @@ Devuelve UNICAMENTE el objeto JSON, sin texto alrededor ni bloque de codigo mark
               "tempo": "3-1-1-0",      // opcional
               "notes": "opcional",
               "warmupSets": 3,         // opcional, no cuentan para el volumen
-              "metric": "reps",        // "reps" (defecto) o "seconds" para isometricos
+              "metric": "reps",        // "reps" (defecto), "seconds" (isometricos, rodajes) o "meters" (carrera, trineo, ergometros)
               "perSide": false,        // true si las reps son por lado
               "substitutions": ["press-inclinado-mancuernas", "press-pecho-maquina"]
             }
@@ -103,7 +104,7 @@ Si necesitas un ejercicio que no este en la lista, definelo en "customExercises"
 
 patterns validos: horizontal-push, vertical-push, horizontal-pull, vertical-pull, squat, hinge, lunge, knee-flexion, knee-extension, hip-thrust, hip-abduction, hip-adduction, elbow-flexion, elbow-extension, shoulder-abduction, shoulder-horizontal-abduction, calf-raise, core-flexion, core-anti-extension, core-rotation, carry, other
 
-equipment validos: barbell, dumbbell, machine, cable, smith, bodyweight, band, kettlebell, ez-bar, other
+equipment validos: barbell, dumbbell, machine, cable, smith, bodyweight, band, kettlebell, ez-bar, cardio (sin carga), other
 
 muscles validos: chest, front-delts, side-delts, rear-delts, lats, upper-back, traps, lower-back, biceps, triceps, forearms, quads, hamstrings, glutes, adductors, abductors, calves, abs, obliques, neck
 

@@ -114,7 +114,7 @@ export default function Settings() {
               type="checkbox"
               checked={settings.restTimerSound}
               onChange={(e) => void updateSettings({ restTimerSound: e.target.checked })}
-              className="h-5 w-5 rounded border-hairline accent-[#2a78d6]"
+              className="h-5 w-5 rounded border-hairline accent-[#1d5aa8]"
             />
             <span className="text-[13px] text-ink">Aviso sonoro al acabar el descanso</span>
           </label>

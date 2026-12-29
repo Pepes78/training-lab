@@ -57,13 +57,13 @@ export default function App() {
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 border-b border-hairline bg-white/85 backdrop-blur">
+      <header className="sticky top-0 z-30 bg-header">
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4">
           <div className="flex items-center gap-2">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent text-[13px] font-bold text-white">
               T
             </span>
-            <span className="text-[15px] font-semibold tracking-tight">Training Lab</span>
+            <span className="text-[15px] font-semibold tracking-tight text-white">Training Lab</span>
           </div>
 
           {/* Navegacion de escritorio */}
@@ -76,7 +76,7 @@ export default function App() {
                 className={({ isActive }) =>
                   clsx(
                     'rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors',
-                    isActive ? 'bg-accent-soft text-accent-strong' : 'text-ink-secondary hover:bg-surface-sunken',
+                    isActive ? 'bg-white/15 text-white' : 'text-header-muted hover:bg-white/10',
                   )
                 }
               >
@@ -90,7 +90,7 @@ export default function App() {
             className={({ isActive }) =>
               clsx(
                 'flex h-9 w-9 items-center justify-center rounded-lg transition-colors',
-                isActive ? 'bg-accent-soft text-accent-strong' : 'text-ink-muted hover:bg-surface-sunken',
+                isActive ? 'bg-white/15 text-white' : 'text-header-muted hover:bg-white/10',
               )
             }
             aria-label="Ajustes"

@@ -141,6 +141,10 @@
         },
         "restSec": { "type": "integer", "minimum": 0, "maximum": 600 },
         "label": { "type": "string" },
+        "weeks": {
+          "enum": ["odd", "even"],
+          "description": "Semanas alternas (sesiones A/B): odd = impares, even = pares. Si se omite, todas."
+        },
         "exercises": {
           "type": "array",
           "minItems": 1,
@@ -189,8 +193,8 @@
           "description": "No cuentan para el volumen semanal."
         },
         "metric": {
-          "enum": ["reps", "seconds"],
-          "description": "'seconds' para isometricos como la plancha."
+          "enum": ["reps", "seconds", "meters"],
+          "description": "'seconds' para isometricos y rodajes; 'meters' para carrera, trineo y ergometros."
         },
         "perSide": { "type": "boolean", "default": false },
         "substitutions": {
@@ -251,7 +255,7 @@
         "equipment": {
           "enum": [
             "barbell", "dumbbell", "machine", "cable", "smith", "bodyweight",
-            "band", "kettlebell", "ez-bar", "other"
+            "band", "kettlebell", "ez-bar", "cardio", "other"
           ]
         },
         "primary": {
@@ -265,7 +269,17 @@
         },
         "mediaId": { "type": "string", "description": "id de media en la CDN de ExerciseDB." },
         "isUnilateral": { "type": "boolean", "default": false },
-        "defaultMetric": { "enum": ["reps", "seconds"], "default": "reps" },
+        "defaultMetric": { "enum": ["reps", "seconds", "meters"], "default": "reps" },
+        "ladder": {
+          "type": "object",
+          "required": ["base", "step"],
+          "additionalProperties": false,
+          "properties": {
+            "base": { "type": "number", "minimum": 0 },
+            "step": { "type": "number", "exclusiveMinimum": 0 }
+          },
+          "description": "Cargas del aparato: la minima y el salto. Solo si no son las tipicas de su material."
+        },
         "cues": { "type": "array", "items": { "type": "string" } },
         "aliases": { "type": "array", "items": { "type": "string" } },
         "isCustom": { "type": "boolean", "default": false }

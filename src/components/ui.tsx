@@ -138,7 +138,7 @@ export function Badge({
 }) {
   const tones = {
     neutral: 'bg-surface-sunken text-ink-secondary border-hairline',
-    accent: 'bg-accent-soft text-accent-strong border-[#cfe1f9]',
+    accent: 'bg-accent-soft text-accent-strong border-[#b5cbe8]',
     good: 'bg-[#eefaee] text-[#0a7a0a] border-[#c9ecc9]',
     warning: 'bg-[#fff8e6] text-[#8a6200] border-[#f5e3b0]',
     critical: 'bg-[#fdf2f2] text-[#a72c2c] border-[#f3cdcd]',

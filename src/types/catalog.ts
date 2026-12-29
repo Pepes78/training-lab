@@ -150,6 +150,7 @@ export const EQUIPMENT = [
   'band',
   'kettlebell',
   'ez-bar',
+  'cardio',
   'other',
 ] as const
 
@@ -165,11 +166,12 @@ export const EQUIPMENT_LABEL: Record<Equipment, string> = {
   band: 'Banda',
   kettlebell: 'Kettlebell',
   'ez-bar': 'Barra EZ',
+  cardio: 'Cardio',
   other: 'Otro',
 }
 
-/** Como se mide una serie: repeticiones o tiempo bajo tension. */
-export const METRICS = ['reps', 'seconds'] as const
+/** Como se mide una serie: repeticiones, tiempo o distancia. */
+export const METRICS = ['reps', 'seconds', 'meters'] as const
 export type SetMetric = (typeof METRICS)[number]
 
 export const muscleContributionSchema = z.object({
@@ -198,6 +200,11 @@ export const exerciseSchema = z.object({
   mediaId: z.string().optional(),
   isUnilateral: z.boolean().default(false),
   defaultMetric: z.enum(METRICS).default('reps'),
+  /**
+   * Cargas del aparato si no son las tipicas de su material: un trineo no
+   * empieza en 0 kg, pesa ya vacio. Lo que el usuario guarde a mano manda.
+   */
+  ladder: z.object({ base: z.number().min(0), step: z.number().positive() }).optional(),
   /** Puntos tecnicos cortos mostrados en la ficha del ejercicio. */
   cues: z.array(z.string()).default([]),
   /** Nombres alternativos, usados por el buscador. */

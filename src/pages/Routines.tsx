@@ -6,7 +6,6 @@ import {
   deloadWeek,
   GOAL_LABEL,
   LEVEL_LABEL,
-  slotsOfDay,
   type Routine,
   type Slot,
 } from '@/types/routine'
@@ -15,6 +14,8 @@ import type { Cycle } from '@/types/logs'
 import { Badge, Button, Card, NumberField, SectionTitle, Sheet } from '@/components/ui'
 import { formatLong, mondayOfCurrentWeek } from '@/lib/date'
 import { cycleContents, type CycleContents } from '@/lib/db'
+import { TEMPLATES } from '@/data/templates'
+import { metricOf, rangeLabel } from '@/lib/metric'
 import { PROMPT_TEMPLATE } from '@/data/prompt-template'
 import { RoutineWizard } from '@/components/RoutineWizard'
 
@@ -33,6 +34,7 @@ export default function Routines() {
   const [detail, setDetail] = useState<Routine | null>(null)
   const [starting, setStarting] = useState<Routine | null>(null)
   const [deletingCycle, setDeletingCycle] = useState<Cycle | null>(null)
+  const templates = TEMPLATES.filter((t) => !routines.some((r) => r.id === t.id))
 
   return (
     <div className="space-y-5">
@@ -108,6 +110,24 @@ export default function Routines() {
         </Card>
       )}
 
+      {templates.map((t) => (
+        <Card key={t.id} className="border-accent/40">
+          <Badge tone="accent">Rutina incluida</Badge>
+          <div className="mt-1.5 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-[15px] font-semibold text-ink">{t.name}</h2>
+              <p className="mt-0.5 text-[12px] leading-relaxed text-ink-secondary">
+                {t.days.length} dias/semana · {t.durationWeeks} semanas. Se suma a tu lista sin tocar
+                el ciclo en curso.
+              </p>
+            </div>
+            <Button variant="primary" onClick={() => void importRoutine(t)}>
+              Añadir
+            </Button>
+          </div>
+        </Card>
+      ))}
+
       <div className="space-y-3">
         {routines.map((r) => (
           <Card key={r.id}>
@@ -127,7 +147,7 @@ export default function Routines() {
                   </p>
                 )}
                 <p className="num mt-1.5 text-[11px] text-ink-muted">
-                  {allSlots(r).length} ejercicios · {allSlots(r).reduce((n, s) => n + s.slot.sets, 0)}{' '}
+                  {allSlots(r, 1).length} ejercicios · {allSlots(r, 1).reduce((n, s) => n + s.slot.sets, 0)}{' '}
                   series por semana
                 </p>
               </div>
@@ -190,6 +210,8 @@ export default function Routines() {
         onClose={() => setDetail(null)}
       />
       <StartSheet
+        // Sin la clave, la duracion se quedaba en 8 semanas fuera cual fuera la rutina
+        key={starting?.id ?? 'none'}
         routine={starting}
         onClose={() => setStarting(null)}
         onStart={async (id, date, weeks) => {
@@ -452,7 +474,14 @@ function DetailSheet({ routine, onClose }: { routine: Routine | null; onClose: (
             <h4 className="text-[13px] font-semibold text-ink">{d.name}</h4>
             {d.focus && <p className="text-[11px] text-ink-muted">{d.focus}</p>}
             <div className="mt-1.5 space-y-1">
-              {slotsOfDay(d).map((s) => (
+              {d.blocks.map((b, bi) => (
+                <div key={bi}>
+                {b.weeks && (
+                  <p className="mt-1.5 px-1.5 text-[11px] font-medium text-accent-strong">
+                    {b.label ?? 'Alterna'} · semanas {b.weeks === 'odd' ? 'impares' : 'pares'}
+                  </p>
+                )}
+                {b.exercises.map((s) => (
                 <button
                   key={s.slotId}
                   onClick={() => setEditing(s)}
@@ -462,12 +491,14 @@ function DetailSheet({ routine, onClose }: { routine: Routine | null; onClose: (
                     {catalog[s.exerciseId]?.name.es ?? s.exerciseId}
                   </span>
                   <span className="num shrink-0 text-ink-muted">
-                    {s.sets} × {s.repRange[0]}–{s.repRange[1]}
+                    {s.sets} × {rangeLabel(s.repRange, metricOf(s, catalog[s.exerciseId]))}
                   </span>
                   <span className="shrink-0 text-ink-muted" aria-hidden>
                     ✎
                   </span>
                 </button>
+                ))}
+                </div>
               ))}
             </div>
           </div>

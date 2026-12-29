@@ -33,7 +33,7 @@ export default function Dashboard() {
   const exerciseOptions = useMemo(() => {
     const bySession = new Map<string, Set<string>>()
     for (const s of setLogs) {
-      if (s.isWarmup) continue
+      if (s.isWarmup || s.reps <= 0) continue
       const set = bySession.get(s.exerciseId) ?? new Set<string>()
       set.add(s.sessionId)
       bySession.set(s.exerciseId, set)
@@ -264,7 +264,7 @@ export default function Dashboard() {
                   </span>
                   <span className="flex-1 text-[14px] font-medium text-ink">{d.name}</span>
                   <span className="num text-[11px] text-ink-muted">
-                    {slotsOfDay(d).length} ejercicios
+                    {slotsOfDay(d, week).length} ejercicios
                   </span>
                 </Link>
               )

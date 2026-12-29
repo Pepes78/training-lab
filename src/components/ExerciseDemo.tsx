@@ -83,8 +83,9 @@ export function ExerciseDemo({
             ))}
           </div>
           <p className="mt-2 text-[11px] leading-snug text-ink-muted">
-            El factor indica cuanto cuenta una serie para cada musculo en el recuento de
-            volumen semanal.
+            {exercise.defaultMetric === 'meters'
+              ? 'El trabajo por distancia no cuenta en el recuento de volumen semanal.'
+              : 'El factor indica cuanto cuenta una serie para cada musculo en el recuento de volumen semanal.'}
           </p>
         </div>
 

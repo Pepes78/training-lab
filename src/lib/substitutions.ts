@@ -57,13 +57,17 @@ export function rankSubstitutions(
   for (const ex of catalog) {
     if (ex.id === original.id) continue
 
+    // Una serie de 20 m no se cambia por una de 10 reps, salvo que lo diga la rutina.
+    const distance = original.defaultMetric === 'meters'
+    if (distance !== (ex.defaultMetric === 'meters') && !declared.has(ex.id)) continue
+
     const overlap = muscleOverlap(original, ex)
     const samePattern = ex.pattern === original.pattern
     const sharesPrimary = ex.primary.some((p) => originalPrimary.has(p.muscle))
     const sameEquipment = ex.equipment === original.equipment
 
     // Sin musculo primario en comun y con poco solapamiento no es un sustituto.
-    if (!sharesPrimary && overlap < 0.5) continue
+    if (!sharesPrimary && overlap < 0.5 && !declared.has(ex.id)) continue
 
     let score = overlap * 100
     let reason = 'Solapamiento muscular alto'

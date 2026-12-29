@@ -14,6 +14,7 @@ import {
   type Muscle,
   type SetMetric,
 } from '@/types/catalog'
+import { metricOf } from '@/lib/metric'
 import { rankSubstitutions } from '@/lib/substitutions'
 import { Button, NumberField, Sheet } from '@/components/ui'
 
@@ -95,6 +96,8 @@ function SlotEditorBody({
 
   const original = catalog[slot.exerciseId]
   const chosen = pending && pending.id === exerciseId ? pending : catalog[exerciseId]
+
+  const unit = { reps: 'Reps', seconds: 'Seg', meters: 'Metros' }[metricOf(slot, chosen)]
 
   const createExercise = () => {
     const name = newName.trim()
@@ -255,6 +258,7 @@ function SlotEditorBody({
                 >
                   <option value="reps">Repeticiones</option>
                   <option value="seconds">Segundos</option>
+                  <option value="meters">Metros</option>
                 </select>
               </label>
               <div className="flex gap-2">
@@ -322,12 +326,12 @@ function SlotEditorBody({
 
         <div className="grid grid-cols-3 gap-3">
           <NumberField label="Series" value={sets} onChange={setSets} min={1} />
-          <NumberField label="Reps min" value={repMin} onChange={setRepMin} min={1} />
-          <NumberField label="Reps max" value={repMax} onChange={setRepMax} min={1} />
+          <NumberField label={`${unit} min`} value={repMin} onChange={setRepMin} min={1} />
+          <NumberField label={`${unit} max`} value={repMax} onChange={setRepMax} min={1} />
         </div>
         {repMin !== '' && repMax !== '' && repMin > repMax && (
           <p className="text-[11px] text-[#a72c2c]">
-            El minimo de reps no puede superar al maximo.
+            El minimo no puede superar al maximo.
           </p>
         )}
 

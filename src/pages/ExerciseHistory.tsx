@@ -6,6 +6,7 @@ import { Badge, Button, Card, EmptyState, SectionTitle, StatTile } from '@/compo
 import { estimate1RM, tonnage } from '@/lib/e1rm'
 import { detectStagnation } from '@/lib/progression'
 import { EQUIPMENT_LABEL, MUSCLE_LABEL, PATTERN_LABEL } from '@/types/catalog'
+import { fmtMeters, metersOf, setLabel } from '@/lib/metric'
 import { formatShort } from '@/lib/date'
 import { gifUrl } from '@/components/ExerciseDemo'
 
@@ -73,6 +74,10 @@ export default function ExerciseHistory() {
   const totalSets = history.reduce((n, h) => n + h.sets.length, 0)
   const totalTonnage = history.reduce((n, h) => n + h.sets.reduce((m, s) => m + tonnage(s), 0), 0)
 
+  const distance = history.reduce((n, h) => n + h.sets.reduce((m, s) => m + (metersOf(s) ?? 0), 0), 0)
+  // Carrera, trineo y ergometros no tienen 1RM ni tonelaje que mostrar
+  const byReps = exercise.defaultMetric !== 'meters'
+
   const gif = gifUrl(exercise)
 
   return (
@@ -101,20 +106,26 @@ export default function ExerciseHistory() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatTile
-              label="Mejor e1RM"
-              value={bestE1RM?.toFixed(1) ?? '—'}
-              unit="kg"
-              hint="1RM estimado"
-            />
+            {byReps ? (
+              <StatTile
+                label="Mejor e1RM"
+                value={bestE1RM?.toFixed(1) ?? '—'}
+                unit="kg"
+                hint="1RM estimado"
+              />
+            ) : (
+              <StatTile label="Distancia total" value={fmtMeters(distance)} />
+            )}
             <StatTile label="Peso maximo" value={heaviest || '—'} unit="kg" />
             <StatTile label="Series totales" value={totalSets} />
-            <StatTile
-              label="Tonelaje"
-              value={Math.round(totalTonnage).toLocaleString('es-ES')}
-              unit="kg"
-              hint="Peso x reps acumulado"
-            />
+            {byReps && (
+              <StatTile
+                label="Tonelaje"
+                value={Math.round(totalTonnage).toLocaleString('es-ES')}
+                unit="kg"
+                hint="Peso x reps acumulado"
+              />
+            )}
           </div>
 
           {stagnation.stagnant && (
@@ -128,12 +139,14 @@ export default function ExerciseHistory() {
             </div>
           )}
 
+          {byReps && (
           <Card>
             <SectionTitle hint="Mejor 1RM estimado de cada sesion, ajustado por RIR">
               Progresion de fuerza
             </SectionTitle>
             <E1RMChart points={e1rmPoints} name={exercise.name.es} />
           </Card>
+          )}
 
           <Card>
             <SectionTitle hint="Serie a serie, de mas reciente a mas antiguo">
@@ -151,8 +164,7 @@ export default function ExerciseHistory() {
                         key={s.id}
                         className="num rounded-md bg-surface-sunken px-2 py-1 text-[12px] text-ink"
                       >
-                        {s.weightKg > 0 ? `${s.weightKg}kg` : 'PC'} × {s.seconds ?? s.reps}
-                        {s.seconds ? 's' : ''}
+                        {setLabel(s)}
                         {s.rir !== undefined && (
                           <span className="text-ink-muted"> @{s.rir}</span>
                         )}

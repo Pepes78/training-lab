@@ -32,11 +32,11 @@ import { VOLUME_STATUS_META } from '@/data/volume-landmarks'
  *  Paleta validada para daltonismo (deuteranopia y tritanopia).
  * ========================================================================== */
 
-const INK_MUTED = '#898781'
-const GRID = '#eeede8'
-const AXIS = '#c3c2b7'
+const INK_MUTED = '#6b7078'
+const GRID = '#dde2e9'
+const AXIS = '#a9b1bd'
 
-export const SERIES = ['#2a78d6', '#eb6834', '#1baf7a'] as const
+export const SERIES = ['#1d5aa8', '#eb6834', '#1baf7a'] as const
 
 const axisProps = {
   stroke: AXIS,
@@ -61,8 +61,8 @@ function TooltipBox({
   if (rows.length === 0) return null
 
   return (
-    <div className="rounded-lg border border-[#e6e5e0] bg-white px-3 py-2 shadow-lg">
-      <div className="mb-1 text-[11px] font-medium text-[#52514e]">
+    <div className="rounded-lg border border-[#cfd5de] bg-white px-3 py-2 shadow-lg">
+      <div className="mb-1 text-[11px] font-medium text-[#4a4f57]">
         {typeof label === 'string' ? formatShort(label) : label}
       </div>
       {rows.map((r, i) => (
@@ -72,7 +72,7 @@ function TooltipBox({
             style={{ background: r.color }}
             aria-hidden
           />
-          <span className="text-[#52514e]">{r.name}</span>
+          <span className="text-[#4a4f57]">{r.name}</span>
           <span className="num ml-auto font-semibold text-[#0b0b0b]">
             {typeof r.value === 'number' ? Math.round(r.value * 100) / 100 : r.value}
             {unit ? ` ${unit}` : ''}
@@ -97,12 +97,12 @@ export function BodyweightChart({ points, unit = 'kg' }: { points: Point[]; unit
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
-        <span className="flex items-center gap-1.5 text-[#52514e]">
-          <span className="inline-block h-2 w-2 rounded-full bg-[#c3c2b7]" aria-hidden />
+        <span className="flex items-center gap-1.5 text-[#4a4f57]">
+          <span className="inline-block h-2 w-2 rounded-full bg-[#a9b1bd]" aria-hidden />
           Medida diaria
         </span>
-        <span className="flex items-center gap-1.5 font-medium text-[#52514e]">
-          <span className="inline-block h-0.5 w-4 rounded bg-[#2a78d6]" aria-hidden />
+        <span className="flex items-center gap-1.5 font-medium text-[#4a4f57]">
+          <span className="inline-block h-0.5 w-4 rounded bg-[#1d5aa8]" aria-hidden />
           Tendencia (media de 7 dias)
         </span>
       </div>
@@ -112,12 +112,12 @@ export function BodyweightChart({ points, unit = 'kg' }: { points: Point[]; unit
           <XAxis dataKey="date" tickFormatter={formatShort} minTickGap={28} {...axisProps} />
           <YAxis domain={['auto', 'auto']} width={46} {...axisProps} />
           <Tooltip content={<TooltipBox unit={unit} />} />
-          <Scatter dataKey="value" name="Medida" fill="#c3c2b7" />
+          <Scatter dataKey="value" name="Medida" fill="#a9b1bd" />
           <Line
             type="monotone"
             dataKey="avg"
             name="Tendencia"
-            stroke="#2a78d6"
+            stroke="#1d5aa8"
             strokeWidth={2}
             dot={false}
             connectNulls
@@ -148,9 +148,9 @@ export function E1RMChart({ points, name }: { points: Point[]; name: string }) {
           type="monotone"
           dataKey="value"
           name={name}
-          stroke="#2a78d6"
+          stroke="#1d5aa8"
           strokeWidth={2}
-          dot={{ r: 4, fill: '#2a78d6', strokeWidth: 0 }}
+          dot={{ r: 4, fill: '#1d5aa8', strokeWidth: 0 }}
           activeDot={{ r: 6 }}
           isAnimationActive={false}
         />
@@ -182,7 +182,7 @@ export function MultiLineChart({
       {shown.length >= 2 && (
         <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
           {shown.map((s, i) => (
-            <span key={s.key} className="flex items-center gap-1.5 text-[#52514e]">
+            <span key={s.key} className="flex items-center gap-1.5 text-[#4a4f57]">
               <span
                 className="inline-block h-0.5 w-4 rounded"
                 style={{ background: SERIES[i] }}
@@ -262,31 +262,31 @@ export function VolumeBars({ rows }: { rows: MuscleVolume[] }) {
         <XAxis type="number" domain={[0, maxX]} {...axisProps} />
         <YAxis type="category" dataKey="muscle" width={104} {...axisProps} />
         <Tooltip
-          cursor={{ fill: '#f7f7f5' }}
+          cursor={{ fill: '#e4e8ee' }}
           content={({ active, payload }) => {
             if (!active || !payload?.length) return null
             const d = payload[0].payload as (typeof data)[number]
             const meta = VOLUME_STATUS_META[d.status as keyof typeof VOLUME_STATUS_META]
             return (
-              <div className="max-w-[240px] rounded-lg border border-[#e6e5e0] bg-white px-3 py-2 shadow-lg">
+              <div className="max-w-[240px] rounded-lg border border-[#cfd5de] bg-white px-3 py-2 shadow-lg">
                 <div className="text-[12px] font-semibold text-[#0b0b0b]">{d.muscle}</div>
-                <div className="num mt-1 text-[12px] text-[#52514e]">
+                <div className="num mt-1 text-[12px] text-[#4a4f57]">
                   {d.planned} series planificadas · {d.actual} realizadas
                 </div>
-                <div className="num mt-0.5 text-[11px] text-[#898781]">
+                <div className="num mt-0.5 text-[11px] text-[#6b7078]">
                   MEV {d.mev} · optimo {d.mavMin}–{d.mavMax} · MRV {d.mrv}
                 </div>
                 <div className="mt-1.5 text-[11px] font-medium text-[#0b0b0b]">{meta.label}</div>
-                <div className="text-[11px] leading-snug text-[#52514e]">{meta.hint}</div>
+                <div className="text-[11px] leading-snug text-[#4a4f57]">{meta.hint}</div>
               </div>
             )
           }}
         />
         {/* Barra de fondo: lo planificado. Encima, en tono solido, lo realmente hecho. */}
-        <Bar dataKey="planned" name="Planificado" radius={[0, 4, 4, 0]} fill="#e6e5e0" />
+        <Bar dataKey="planned" name="Planificado" radius={[0, 4, 4, 0]} fill="#cfd5de" />
         <Bar dataKey="actual" name="Realizado" radius={[0, 4, 4, 0]}>
           {data.map((d, i) => (
-            <Cell key={i} fill={STATUS_FILL[d.status] ?? '#2a78d6'} />
+            <Cell key={i} fill={STATUS_FILL[d.status] ?? '#1d5aa8'} />
           ))}
         </Bar>
         <ReferenceLine x={0} stroke={AXIS} />
@@ -305,8 +305,8 @@ export function WeeklySetsChart({ data }: { data: Array<{ date: string; value: n
         <CartesianGrid stroke={GRID} vertical={false} />
         <XAxis dataKey="date" {...axisProps} />
         <YAxis width={40} allowDecimals={false} {...axisProps} />
-        <Tooltip cursor={{ fill: '#f7f7f5' }} content={<TooltipBox unit="series" />} />
-        <Bar dataKey="value" name="Series efectivas" fill="#2a78d6" radius={[4, 4, 0, 0]} />
+        <Tooltip cursor={{ fill: '#e4e8ee' }} content={<TooltipBox unit="series" />} />
+        <Bar dataKey="value" name="Series efectivas" fill="#1d5aa8" radius={[4, 4, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   )

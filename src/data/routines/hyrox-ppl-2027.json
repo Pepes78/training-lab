@@ -1,0 +1,1284 @@
+{
+  "schemaVersion": "1.0",
+  "id": "hyrox-ppl-2027",
+  "name": "Hyrox + PPL 2027",
+  "description": "Tres sesiones de Hyrox (fuerza y sled, carrera, hibrido) combinadas con Push, Legs y Pull. Miercoles y sabado alternan sesion A en semanas impares y B en pares. Domingo, descanso.",
+  "goal": "hypertrophy",
+  "experienceLevel": "intermediate",
+  "durationWeeks": 6,
+  "daysPerWeek": 6,
+  "tags": [
+    "hyrox",
+    "ppl",
+    "6 dias"
+  ],
+  "progression": {
+    "type": "double-progression",
+    "incrementKg": {
+      "upper": 2.5,
+      "lower": 5,
+      "isolation": 1.25
+    }
+  },
+  "days": [
+    {
+      "id": "lunes",
+      "name": "Lunes · Hyrox 1: fuerza + sled",
+      "type": "full-body",
+      "order": 1,
+      "focus": "Fuerza y sled",
+      "notes": "Calentamiento: 8-10 min, mas 1-2 series de aproximacion en el primer ejercicio.\nCompuestos: 1-2 reps en reserva, descanso 2-3 min. Aislamiento: 60-90 s.\nAl completar el tope de reps en todas las series, sube peso.\nDolor articular (0-10): 0-2 sigue; 3 baja carga o rango; 4 o mas cambia el ejercicio (⇄).",
+      "blocks": [
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "lun-rotacion",
+              "exerciseId": "rotacion-externa",
+              "sets": 2,
+              "repRange": [
+                15,
+                15
+              ],
+              "restSec": 45,
+              "targetRIR": 4,
+              "notes": "Activacion: ligero, lejos del fallo.",
+              "perSide": true,
+              "progression": {
+                "type": "none"
+              }
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "lun-sentadilla",
+              "exerciseId": "sentadilla-barra",
+              "sets": 4,
+              "repRange": [
+                5,
+                5
+              ],
+              "restSec": 150,
+              "targetRIR": 2,
+              "warmupSets": 2,
+              "substitutions": [
+                "peso-muerto-trap-bar"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "lun-zancadas",
+              "exerciseId": "zancada-mancuernas",
+              "sets": 3,
+              "repRange": [
+                8,
+                8
+              ],
+              "restSec": 90,
+              "targetRIR": 2,
+              "perSide": true
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "lun-sled-push",
+              "exerciseId": "sled-push",
+              "sets": 6,
+              "repRange": [
+                20,
+                20
+              ],
+              "restSec": 105,
+              "notes": "Carro vacio: 48 kg. Apunta la carga total, carro incluido. Empieza con la ultima que usaste. Objetivo: 152 kg."
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "lun-sled-pull",
+              "exerciseId": "sled-pull",
+              "sets": 4,
+              "repRange": [
+                20,
+                20
+              ],
+              "restSec": 90,
+              "notes": "Carro vacio: 48 kg. Apunta la carga total, carro incluido. Empieza con la ultima que usaste. Objetivo: 103 kg."
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "lun-remo",
+              "exerciseId": "remo-barra",
+              "sets": 3,
+              "repRange": [
+                8,
+                8
+              ],
+              "restSec": 120,
+              "targetRIR": 2,
+              "substitutions": [
+                "dominadas"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "lun-press",
+              "exerciseId": "press-mancuernas-neutro",
+              "sets": 3,
+              "repRange": [
+                8,
+                8
+              ],
+              "restSec": 120,
+              "targetRIR": 2,
+              "substitutions": [
+                "press-pecho-maquina"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "martes",
+      "name": "Martes · Push",
+      "type": "push",
+      "order": 2,
+      "focus": "Empuje",
+      "notes": "Calentamiento: 8-10 min, mas 1-2 series de aproximacion en el primer ejercicio.\nCompuestos: 1-2 reps en reserva, descanso 2-3 min. Aislamiento: 60-90 s.\nAl completar el tope de reps en todas las series, sube peso.\nDolor articular (0-10): 0-2 sigue; 3 baja carga o rango; 4 o mas cambia el ejercicio (⇄).",
+      "blocks": [
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "mar-rotacion",
+              "exerciseId": "rotacion-externa",
+              "sets": 2,
+              "repRange": [
+                15,
+                15
+              ],
+              "restSec": 45,
+              "targetRIR": 4,
+              "notes": "Activacion: ligero, lejos del fallo.",
+              "perSide": true,
+              "progression": {
+                "type": "none"
+              }
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "mar-press-inclinado",
+              "exerciseId": "press-inclinado-mancuernas",
+              "sets": 4,
+              "repRange": [
+                6,
+                10
+              ],
+              "restSec": 150,
+              "targetRIR": 2,
+              "warmupSets": 2
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "mar-press-militar",
+              "exerciseId": "press-militar-mancuernas",
+              "sets": 3,
+              "repRange": [
+                6,
+                10
+              ],
+              "restSec": 150,
+              "targetRIR": 2,
+              "notes": "Agarre neutro."
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "mar-press-maquina",
+              "exerciseId": "press-pecho-maquina",
+              "sets": 3,
+              "repRange": [
+                8,
+                12
+              ],
+              "restSec": 120,
+              "targetRIR": 2
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "mar-laterales",
+              "exerciseId": "elevaciones-laterales",
+              "sets": 4,
+              "repRange": [
+                12,
+                20
+              ],
+              "restSec": 75,
+              "targetRIR": 1,
+              "notes": "Ultima serie al fallo. Si molesta, no llegues."
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "mar-triceps",
+              "exerciseId": "triceps-sobre-cabeza",
+              "sets": 3,
+              "repRange": [
+                10,
+                15
+              ],
+              "restSec": 75,
+              "targetRIR": 1,
+              "notes": "Ultima serie al fallo. Si molesta, no llegues."
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "mar-curl",
+              "exerciseId": "curl-inclinado",
+              "sets": 3,
+              "repRange": [
+                8,
+                12
+              ],
+              "restSec": 75,
+              "targetRIR": 1,
+              "notes": "Ultima serie al fallo. Si molesta, no llegues."
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "mar-face-pull",
+              "exerciseId": "face-pull",
+              "sets": 3,
+              "repRange": [
+                15,
+                15
+              ],
+              "restSec": 60,
+              "targetRIR": 2,
+              "notes": "Sin llegar al fallo."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "miercoles",
+      "name": "Miercoles · Hyrox 2: carrera",
+      "type": "custom",
+      "order": 3,
+      "focus": "Umbral y rodaje, en semanas alternas",
+      "notes": "Calentamiento: 8-10 min suaves.\nCon molestias al correr, cambia a bici (⇄) durante el mismo tiempo.\nDolor articular (0-10): 0-2 sigue; 3 baja carga o rango; 4 o mas cambia el ejercicio (⇄).",
+      "blocks": [
+        {
+          "type": "single",
+          "label": "Semana A · Umbral",
+          "weeks": "odd",
+          "exercises": [
+            {
+              "slotId": "mie-umbral",
+              "exerciseId": "carrera",
+              "sets": 3,
+              "repRange": [
+                1000,
+                1000
+              ],
+              "restSec": 90,
+              "notes": "3-4 repeticiones a ritmo umbral. Suma 1 cada 1-2 semanas, hasta 6, solo si las rodillas responden: puedes registrar mas series de las previstas.",
+              "substitutions": [
+                "bici"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "label": "Semana B · Rodaje",
+          "weeks": "even",
+          "exercises": [
+            {
+              "slotId": "mie-rodaje",
+              "exerciseId": "carrera",
+              "sets": 1,
+              "repRange": [
+                2400,
+                3000
+              ],
+              "restSec": 0,
+              "notes": "40-50 min suaves. Si no vienes corriendo ese volumen, empieza con 25-30 min (pulsa Otro).",
+              "metric": "seconds",
+              "substitutions": [
+                "bici"
+              ]
+            },
+            {
+              "slotId": "mie-rectas",
+              "exerciseId": "rectas",
+              "sets": 6,
+              "repRange": [
+                20,
+                20
+              ],
+              "restSec": 60,
+              "notes": "Rectas de 20 s, rapidas y sueltas."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jueves",
+      "name": "Jueves · Legs + hombro",
+      "type": "legs",
+      "order": 4,
+      "focus": "Cadena posterior y hombro",
+      "notes": "Calentamiento: 8-10 min, mas 1-2 series de aproximacion en el primer ejercicio.\nCompuestos: 1-2 reps en reserva, descanso 2-3 min. Aislamiento: 60-90 s.\nAl completar el tope de reps en todas las series, sube peso.\nDolor articular (0-10): 0-2 sigue; 3 baja carga o rango; 4 o mas cambia el ejercicio (⇄).",
+      "blocks": [
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "jue-rumano",
+              "exerciseId": "peso-muerto-rumano-barra",
+              "sets": 3,
+              "repRange": [
+                6,
+                10
+              ],
+              "restSec": 150,
+              "targetRIR": 2,
+              "warmupSets": 2,
+              "substitutions": [
+                "peso-muerto-rumano"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "jue-hip-thrust",
+              "exerciseId": "hip-thrust",
+              "sets": 3,
+              "repRange": [
+                8,
+                12
+              ],
+              "restSec": 150,
+              "targetRIR": 2
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "jue-femoral",
+              "exerciseId": "curl-femoral",
+              "sets": 4,
+              "repRange": [
+                10,
+                15
+              ],
+              "restSec": 75,
+              "targetRIR": 1,
+              "notes": "Ultima serie al fallo. Si molesta, no llegues.",
+              "substitutions": [
+                "curl-femoral-sentado"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "jue-gemelos",
+              "exerciseId": "elevacion-talones-pie",
+              "sets": 4,
+              "repRange": [
+                10,
+                15
+              ],
+              "restSec": 75,
+              "targetRIR": 1,
+              "notes": "Ultima serie al fallo. Si molesta, no llegues.",
+              "substitutions": [
+                "elevacion-talones-sentado"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "jue-laterales",
+              "exerciseId": "elevaciones-laterales",
+              "sets": 4,
+              "repRange": [
+                12,
+                20
+              ],
+              "restSec": 75,
+              "targetRIR": 1,
+              "notes": "Ultima serie al fallo. Si molesta, no llegues."
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "jue-core",
+              "exerciseId": "crunch-polea",
+              "sets": 3,
+              "repRange": [
+                10,
+                15
+              ],
+              "restSec": 60,
+              "targetRIR": 2,
+              "notes": "Sin llegar al fallo.",
+              "substitutions": [
+                "pallof-press"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "viernes",
+      "name": "Viernes · Pull",
+      "type": "pull",
+      "order": 5,
+      "focus": "Traccion y brazos",
+      "notes": "Calentamiento: 8-10 min, mas 1-2 series de aproximacion en el primer ejercicio.\nCompuestos: 1-2 reps en reserva, descanso 2-3 min. Aislamiento: 60-90 s.\nAl completar el tope de reps en todas las series, sube peso.\nDolor articular (0-10): 0-2 sigue; 3 baja carga o rango; 4 o mas cambia el ejercicio (⇄).",
+      "blocks": [
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "vie-jalon",
+              "exerciseId": "jalon-pecho",
+              "sets": 4,
+              "repRange": [
+                6,
+                10
+              ],
+              "restSec": 150,
+              "targetRIR": 2,
+              "warmupSets": 2,
+              "substitutions": [
+                "dominadas"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "vie-remo",
+              "exerciseId": "remo-pecho-apoyado",
+              "sets": 3,
+              "repRange": [
+                8,
+                12
+              ],
+              "restSec": 120,
+              "targetRIR": 2
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "vie-predicador",
+              "exerciseId": "curl-predicador",
+              "sets": 4,
+              "repRange": [
+                8,
+                12
+              ],
+              "restSec": 75,
+              "targetRIR": 1,
+              "notes": "Ultima serie al fallo. Si molesta, no llegues."
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "vie-martillo",
+              "exerciseId": "curl-martillo",
+              "sets": 3,
+              "repRange": [
+                10,
+                15
+              ],
+              "restSec": 75,
+              "targetRIR": 1,
+              "notes": "Ultima serie al fallo. Si molesta, no llegues."
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "vie-triceps",
+              "exerciseId": "triceps-polea",
+              "sets": 3,
+              "repRange": [
+                10,
+                15
+              ],
+              "restSec": 75,
+              "targetRIR": 1,
+              "notes": "Ultima serie al fallo. Si molesta, no llegues."
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "vie-laterales",
+              "exerciseId": "elevaciones-laterales",
+              "sets": 3,
+              "repRange": [
+                15,
+                15
+              ],
+              "restSec": 75,
+              "targetRIR": 1,
+              "notes": "Ultima serie al fallo. Si molesta, no llegues."
+            }
+          ]
+        },
+        {
+          "type": "single",
+          "exercises": [
+            {
+              "slotId": "vie-face-pull",
+              "exerciseId": "face-pull",
+              "sets": 2,
+              "repRange": [
+                15,
+                15
+              ],
+              "restSec": 60,
+              "targetRIR": 2,
+              "notes": "Sin llegar al fallo."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sabado",
+      "name": "Sabado · Hyrox 3: hibrido",
+      "type": "custom",
+      "order": 6,
+      "focus": "4 rondas de 1 km + estacion",
+      "notes": "En pareja, con relevos. 4 rondas de 1 km + estacion a RPE 7.\nCalentamiento: 8-10 min.\nCon molestias al correr, cambia la carrera por bici (⇄).\nDolor articular (0-10): 0-2 sigue; 3 baja carga o rango; 4 o mas cambia el ejercicio (⇄).",
+      "blocks": [
+        {
+          "type": "circuit",
+          "label": "Sesion A",
+          "weeks": "odd",
+          "exercises": [
+            {
+              "slotId": "sab-a-km1",
+              "exerciseId": "carrera",
+              "sets": 1,
+              "repRange": [
+                1000,
+                1000
+              ],
+              "restSec": 0,
+              "substitutions": [
+                "bici"
+              ]
+            },
+            {
+              "slotId": "sab-a-ski",
+              "exerciseId": "skierg",
+              "sets": 1,
+              "repRange": [
+                800,
+                800
+              ],
+              "restSec": 0
+            },
+            {
+              "slotId": "sab-a-km2",
+              "exerciseId": "carrera",
+              "sets": 1,
+              "repRange": [
+                1000,
+                1000
+              ],
+              "restSec": 0,
+              "substitutions": [
+                "bici"
+              ]
+            },
+            {
+              "slotId": "sab-a-sled-push",
+              "exerciseId": "sled-push",
+              "sets": 1,
+              "repRange": [
+                50,
+                50
+              ],
+              "restSec": 0,
+              "notes": "Carro vacio: 48 kg. Apunta la carga total."
+            },
+            {
+              "slotId": "sab-a-km3",
+              "exerciseId": "carrera",
+              "sets": 1,
+              "repRange": [
+                1000,
+                1000
+              ],
+              "restSec": 0,
+              "substitutions": [
+                "bici"
+              ]
+            },
+            {
+              "slotId": "sab-a-burpees",
+              "exerciseId": "burpee-broad-jump",
+              "sets": 1,
+              "repRange": [
+                40,
+                40
+              ],
+              "restSec": 0
+            },
+            {
+              "slotId": "sab-a-km4",
+              "exerciseId": "carrera",
+              "sets": 1,
+              "repRange": [
+                1000,
+                1000
+              ],
+              "restSec": 0,
+              "substitutions": [
+                "bici"
+              ]
+            },
+            {
+              "slotId": "sab-a-remo",
+              "exerciseId": "remo-ergometro",
+              "sets": 1,
+              "repRange": [
+                1000,
+                1000
+              ],
+              "restSec": 0
+            }
+          ]
+        },
+        {
+          "type": "circuit",
+          "label": "Sesion B",
+          "weeks": "even",
+          "exercises": [
+            {
+              "slotId": "sab-b-km1",
+              "exerciseId": "carrera",
+              "sets": 1,
+              "repRange": [
+                1000,
+                1000
+              ],
+              "restSec": 0,
+              "substitutions": [
+                "bici"
+              ]
+            },
+            {
+              "slotId": "sab-b-sled-pull",
+              "exerciseId": "sled-pull",
+              "sets": 1,
+              "repRange": [
+                50,
+                50
+              ],
+              "restSec": 0,
+              "notes": "Carro vacio: 48 kg. Apunta la carga total."
+            },
+            {
+              "slotId": "sab-b-km2",
+              "exerciseId": "carrera",
+              "sets": 1,
+              "repRange": [
+                1000,
+                1000
+              ],
+              "restSec": 0,
+              "substitutions": [
+                "bici"
+              ]
+            },
+            {
+              "slotId": "sab-b-farmers",
+              "exerciseId": "farmers-carry",
+              "sets": 1,
+              "repRange": [
+                200,
+                200
+              ],
+              "restSec": 0,
+              "notes": "2 x 24 kg: apunta 24, el peso por mano."
+            },
+            {
+              "slotId": "sab-b-km3",
+              "exerciseId": "carrera",
+              "sets": 1,
+              "repRange": [
+                1000,
+                1000
+              ],
+              "restSec": 0,
+              "substitutions": [
+                "bici"
+              ]
+            },
+            {
+              "slotId": "sab-b-zancadas",
+              "exerciseId": "zancadas-saco",
+              "sets": 1,
+              "repRange": [
+                50,
+                50
+              ],
+              "restSec": 0,
+              "notes": "Saco de 20 kg."
+            },
+            {
+              "slotId": "sab-b-km4",
+              "exerciseId": "carrera",
+              "sets": 1,
+              "repRange": [
+                1000,
+                1000
+              ],
+              "restSec": 0,
+              "substitutions": [
+                "bici"
+              ]
+            },
+            {
+              "slotId": "sab-b-wall-balls",
+              "exerciseId": "wall-balls",
+              "sets": 1,
+              "repRange": [
+                60,
+                60
+              ],
+              "restSec": 0,
+              "targetRIR": 3,
+              "notes": "Balon de 6 kg.",
+              "progression": {
+                "type": "none"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "customExercises": [
+    {
+      "id": "sled-push",
+      "name": {
+        "es": "Sled push",
+        "en": "sled push"
+      },
+      "pattern": "other",
+      "equipment": "other",
+      "primary": [
+        {
+          "muscle": "quads",
+          "factor": 1
+        }
+      ],
+      "secondary": [
+        {
+          "muscle": "glutes",
+          "factor": 0.5
+        },
+        {
+          "muscle": "calves",
+          "factor": 0.5
+        }
+      ],
+      "defaultMetric": "meters",
+      "ladder": {
+        "base": 48,
+        "step": 5
+      },
+      "cues": [
+        "Brazos firmes y cuerpo inclinado",
+        "Pasos cortos y continuos"
+      ]
+    },
+    {
+      "id": "sled-pull",
+      "name": {
+        "es": "Sled pull",
+        "en": "sled pull"
+      },
+      "pattern": "other",
+      "equipment": "other",
+      "primary": [
+        {
+          "muscle": "upper-back",
+          "factor": 1
+        }
+      ],
+      "secondary": [
+        {
+          "muscle": "lats",
+          "factor": 0.5
+        },
+        {
+          "muscle": "hamstrings",
+          "factor": 0.5
+        },
+        {
+          "muscle": "biceps",
+          "factor": 0.5
+        }
+      ],
+      "defaultMetric": "meters",
+      "ladder": {
+        "base": 48,
+        "step": 5
+      },
+      "cues": [
+        "Cadera atras, tira con todo el cuerpo"
+      ]
+    },
+    {
+      "id": "carrera",
+      "name": {
+        "es": "Carrera",
+        "en": "running"
+      },
+      "pattern": "other",
+      "equipment": "cardio",
+      "primary": [
+        {
+          "muscle": "quads",
+          "factor": 0.5
+        }
+      ],
+      "secondary": [
+        {
+          "muscle": "calves",
+          "factor": 0.5
+        },
+        {
+          "muscle": "hamstrings",
+          "factor": 0.5
+        }
+      ],
+      "defaultMetric": "meters"
+    },
+    {
+      "id": "bici",
+      "name": {
+        "es": "Bici",
+        "en": "stationary bike"
+      },
+      "pattern": "other",
+      "equipment": "cardio",
+      "primary": [
+        {
+          "muscle": "quads",
+          "factor": 0.5
+        }
+      ],
+      "secondary": [
+        {
+          "muscle": "glutes",
+          "factor": 0.25
+        }
+      ],
+      "defaultMetric": "meters"
+    },
+    {
+      "id": "rectas",
+      "name": {
+        "es": "Rectas progresivas",
+        "en": "strides"
+      },
+      "pattern": "other",
+      "equipment": "cardio",
+      "primary": [
+        {
+          "muscle": "quads",
+          "factor": 0.5
+        }
+      ],
+      "secondary": [
+        {
+          "muscle": "calves",
+          "factor": 0.5
+        },
+        {
+          "muscle": "hamstrings",
+          "factor": 0.5
+        }
+      ],
+      "defaultMetric": "seconds"
+    },
+    {
+      "id": "skierg",
+      "name": {
+        "es": "SkiErg",
+        "en": "ski erg"
+      },
+      "pattern": "other",
+      "equipment": "cardio",
+      "primary": [
+        {
+          "muscle": "lats",
+          "factor": 0.5
+        }
+      ],
+      "secondary": [
+        {
+          "muscle": "triceps",
+          "factor": 0.5
+        },
+        {
+          "muscle": "abs",
+          "factor": 0.5
+        }
+      ],
+      "defaultMetric": "meters"
+    },
+    {
+      "id": "remo-ergometro",
+      "name": {
+        "es": "Remo ergometro",
+        "en": "rowing machine"
+      },
+      "pattern": "other",
+      "equipment": "cardio",
+      "primary": [
+        {
+          "muscle": "upper-back",
+          "factor": 0.5
+        }
+      ],
+      "secondary": [
+        {
+          "muscle": "quads",
+          "factor": 0.5
+        },
+        {
+          "muscle": "lats",
+          "factor": 0.5
+        }
+      ],
+      "defaultMetric": "meters"
+    },
+    {
+      "id": "burpee-broad-jump",
+      "name": {
+        "es": "Burpee broad jumps",
+        "en": "burpee broad jump"
+      },
+      "pattern": "other",
+      "equipment": "bodyweight",
+      "primary": [
+        {
+          "muscle": "quads",
+          "factor": 0.5
+        }
+      ],
+      "secondary": [
+        {
+          "muscle": "chest",
+          "factor": 0.5
+        },
+        {
+          "muscle": "triceps",
+          "factor": 0.25
+        }
+      ],
+      "defaultMetric": "meters"
+    },
+    {
+      "id": "farmers-carry",
+      "name": {
+        "es": "Farmers carry",
+        "en": "farmers carry"
+      },
+      "pattern": "carry",
+      "equipment": "kettlebell",
+      "primary": [
+        {
+          "muscle": "forearms",
+          "factor": 1
+        }
+      ],
+      "secondary": [
+        {
+          "muscle": "traps",
+          "factor": 0.5
+        }
+      ],
+      "defaultMetric": "meters"
+    },
+    {
+      "id": "zancadas-saco",
+      "name": {
+        "es": "Zancadas con saco",
+        "en": "sandbag lunges"
+      },
+      "pattern": "lunge",
+      "equipment": "other",
+      "primary": [
+        {
+          "muscle": "quads",
+          "factor": 1
+        }
+      ],
+      "secondary": [
+        {
+          "muscle": "glutes",
+          "factor": 0.5
+        }
+      ],
+      "defaultMetric": "meters",
+      "ladder": {
+        "base": 10,
+        "step": 5
+      }
+    },
+    {
+      "id": "wall-balls",
+      "name": {
+        "es": "Wall balls",
+        "en": "wall balls"
+      },
+      "pattern": "squat",
+      "equipment": "other",
+      "primary": [
+        {
+          "muscle": "quads",
+          "factor": 0.25
+        }
+      ],
+      "secondary": [
+        {
+          "muscle": "glutes",
+          "factor": 0.25
+        },
+        {
+          "muscle": "front-delts",
+          "factor": 0.25
+        }
+      ],
+      "defaultMetric": "reps",
+      "ladder": {
+        "base": 4,
+        "step": 1
+      }
+    },
+    {
+      "id": "peso-muerto-trap-bar",
+      "name": {
+        "es": "Peso muerto con trap bar",
+        "en": "trap bar deadlift"
+      },
+      "pattern": "hinge",
+      "equipment": "barbell",
+      "primary": [
+        {
+          "muscle": "quads",
+          "factor": 1
+        },
+        {
+          "muscle": "glutes",
+          "factor": 1
+        }
+      ],
+      "secondary": [
+        {
+          "muscle": "hamstrings",
+          "factor": 0.5
+        },
+        {
+          "muscle": "lower-back",
+          "factor": 0.5
+        },
+        {
+          "muscle": "traps",
+          "factor": 0.25
+        }
+      ],
+      "defaultMetric": "reps"
+    },
+    {
+      "id": "press-mancuernas-neutro",
+      "name": {
+        "es": "Press de pecho con mancuernas, agarre neutro",
+        "en": "neutral grip dumbbell bench press"
+      },
+      "pattern": "horizontal-push",
+      "equipment": "dumbbell",
+      "primary": [
+        {
+          "muscle": "chest",
+          "factor": 1
+        }
+      ],
+      "secondary": [
+        {
+          "muscle": "triceps",
+          "factor": 0.5
+        },
+        {
+          "muscle": "front-delts",
+          "factor": 0.5
+        }
+      ],
+      "defaultMetric": "reps"
+    },
+    {
+      "id": "remo-pecho-apoyado",
+      "name": {
+        "es": "Remo con pecho apoyado",
+        "en": "chest supported row"
+      },
+      "pattern": "horizontal-pull",
+      "equipment": "machine",
+      "primary": [
+        {
+          "muscle": "upper-back",
+          "factor": 1
+        }
+      ],
+      "secondary": [
+        {
+          "muscle": "lats",
+          "factor": 0.5
+        },
+        {
+          "muscle": "rear-delts",
+          "factor": 0.5
+        },
+        {
+          "muscle": "biceps",
+          "factor": 0.5
+        }
+      ],
+      "defaultMetric": "reps"
+    },
+    {
+      "id": "curl-predicador",
+      "name": {
+        "es": "Curl predicador",
+        "en": "preacher curl"
+      },
+      "pattern": "elbow-flexion",
+      "equipment": "ez-bar",
+      "primary": [
+        {
+          "muscle": "biceps",
+          "factor": 1
+        }
+      ],
+      "secondary": [
+        {
+          "muscle": "forearms",
+          "factor": 0.25
+        }
+      ],
+      "defaultMetric": "reps"
+    },
+    {
+      "id": "pallof-press",
+      "name": {
+        "es": "Pallof press",
+        "en": "pallof press"
+      },
+      "pattern": "core-rotation",
+      "equipment": "cable",
+      "primary": [
+        {
+          "muscle": "obliques",
+          "factor": 1
+        }
+      ],
+      "secondary": [
+        {
+          "muscle": "abs",
+          "factor": 0.5
+        }
+      ],
+      "defaultMetric": "reps"
+    }
+  ]
+}

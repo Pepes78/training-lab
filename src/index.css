@@ -3,7 +3,7 @@
 /* ============================================================================
  *  Sistema de diseno
  * ----------------------------------------------------------------------------
- *  Base blanca, un unico acento azul, jerarquia por espaciado y peso en lugar
+ *  Tarjetas blancas sobre gris azulado, cabecera marino, un unico acento azul, jerarquia por espaciado y peso en lugar
  *  de por bordes y cajas. Mobile-first de verdad: la pantalla de entreno se usa
  *  con una mano, sudando y con prisa, asi que los objetivos tactiles son
  *  grandes y los campos numericos abren teclado numerico.
@@ -14,20 +14,24 @@
 
 @theme {
   --color-ink: #0b0b0b;
-  --color-ink-secondary: #52514e;
-  --color-ink-muted: #898781;
+  --color-ink-secondary: #4a4f57;
+  --color-ink-muted: #6b7078;
+
+  /* Cabecera azul marino: la base oscura que enmarca el fondo gris azulado */
+  --color-header: #14294a;
+  --color-header-muted: #b9c8de;
 
   --color-surface: #ffffff;
-  --color-surface-sunken: #f7f7f5;
-  --color-hairline: #e6e5e0;
-  --color-grid: #eeede8;
+  --color-surface-sunken: #e4e8ee;
+  --color-hairline: #cfd5de;
+  --color-grid: #dde2e9;
 
-  --color-accent: #2a78d6;
-  --color-accent-soft: #eaf2fd;
-  --color-accent-strong: #1c5cab;
+  --color-accent: #1d5aa8;
+  --color-accent-soft: #dbe7f6;
+  --color-accent-strong: #123f7a;
 
   /* Serie categorica: los tres primeros slots validan todas las parejas */
-  --color-series-1: #2a78d6;
+  --color-series-1: #1d5aa8;
   --color-series-2: #eb6834;
   --color-series-3: #1baf7a;
 

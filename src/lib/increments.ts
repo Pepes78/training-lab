@@ -37,6 +37,7 @@ const BY_EQUIPMENT: Record<Equipment, LoadLadder> = {
   cable: { base: 5, step: 5 },
   band: { base: 0, step: 0 }, // sin cargas discretas
   bodyweight: { base: 0, step: 1.25 }, // 0 = el propio cuerpo, luego lastre
+  cardio: { base: 0, step: 0 }, // sin carga
   other: { base: 0, step: 2.5 },
 }
 
@@ -55,6 +56,7 @@ const EQUIPMENT_NOUN: Record<Equipment, string> = {
   cable: 'Polea',
   band: 'Banda',
   bodyweight: 'Peso corporal',
+  cardio: 'Cardio',
   other: 'Aparato',
 }
 
@@ -64,7 +66,7 @@ export function fmt(kg: number): string {
 }
 
 export function defaultLadder(exercise: Exercise): LoadLadder {
-  return BY_EQUIPMENT[exercise.equipment]
+  return exercise.ladder ?? BY_EQUIPMENT[exercise.equipment]
 }
 
 /** true si el usuario ha configurado a mano la escalera de este ejercicio. */
@@ -148,10 +150,13 @@ export interface LoadOption {
  * Cada lateral muestra la diferencia REAL respecto a la sugerida. No se
  * etiquetan como "suave" o "exigente" porque el numero ya lo dice, y no se
  * ofrece nada por debajo de la carga minima del aparato.
+ *
+ * Con `exact` la central es la carga tal cual, sin ajustarla: un trineo se
+ * carga con discos sueltos y 152 kg reales no deben volver como 153.
  */
-export function loadOptions(suggested: number, ladder: LoadLadder): LoadOption[] {
+export function loadOptions(suggested: number, ladder: LoadLadder, exact = false): LoadOption[] {
   const step = ladder.step > 0 ? ladder.step : 1
-  const mid = snapToLadder(suggested, ladder)
+  const mid = exact ? suggested : snapToLadder(suggested, ladder)
   const lower = Math.round((mid - step) * 100) / 100
   const higher = Math.round((mid + step) * 100) / 100
 

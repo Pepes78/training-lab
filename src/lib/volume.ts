@@ -3,6 +3,7 @@ import { MUSCLES } from '@/types/catalog'
 import type { Routine } from '@/types/routine'
 import { allSlots, prescribedSets } from '@/types/routine'
 import type { SetLog, WeekOverride } from '@/types/logs'
+import { metricOf } from './metric'
 import { classifyVolume, type Landmark, type VolumeStatus } from '@/data/volume-landmarks'
 
 /* ============================================================================
@@ -76,10 +77,12 @@ export function computeWeeklyVolume({
   const overrideBySlot = new Map(overrides.filter((o) => o.week === week).map((o) => [o.slotId, o]))
 
   // Planificado: lo que dice la rutina, con las sustituciones de esta semana aplicadas.
-  for (const { slot } of allSlots(routine)) {
+  for (const { slot } of allSlots(routine, week)) {
     const effectiveId = overrideBySlot.get(slot.slotId)?.replacementExerciseId ?? slot.exerciseId
     const ex = catalog[effectiveId]
-    if (!ex) continue
+    // La distancia (carrera, trineo, ergometros) es acondicionamiento, no series
+    // de hipertrofia: contarla inflaria el volumen de pierna.
+    if (!ex || metricOf(slot, ex) === 'meters' || ex.equipment === 'cardio') continue
     addExercise(planned, contributors, ex, prescribedSets(routine, slot, week))
   }
 

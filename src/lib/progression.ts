@@ -2,6 +2,7 @@ import type { Routine, Slot } from '@/types/routine'
 import { isDeloadWeek, targetRIR } from '@/types/routine'
 import type { SetLog } from '@/types/logs'
 import type { Exercise } from '@/types/catalog'
+import { hasNoLoad, metricOf, setLabel } from './metric'
 import { bestE1RM, estimate1RM, roundToPlate, weightForReps } from './e1rm'
 
 /* ============================================================================
@@ -75,6 +76,34 @@ export function suggestNext(
 ): Suggestion {
   const rir = targetRIR(routine, slot, week)
   const [minReps, maxReps] = slot.repRange
+
+  // Tiempo y distancia no siguen la doble progresion: se repite la carga y se
+  // muestra la marca anterior para batirla.
+  const metric = metricOf(slot, exercise)
+  if (metric !== 'reps') {
+    const previous = (lastSets.length > 0 ? lastSets : priorRoutineSets).filter((s) => !s.isWarmup)
+    const noLoad = hasNoLoad(exercise, metric)
+    if (previous.length === 0) {
+      return {
+        weightKg: null,
+        repRange: slot.repRange,
+        targetRIR: rir,
+        rationale: noLoad
+          ? 'Primera vez. Lo que registres hoy sera tu referencia.'
+          : `Primera vez. Elige una carga que controles con buena tecnica ${metric === 'meters' ? 'toda la distancia' : 'todo el tiempo'}.`,
+        basis: 'first-time',
+      }
+    }
+    const best = Math.max(...previous.map((s) => s.weightKg))
+    return {
+      weightKg: noLoad ? null : best,
+      repRange: slot.repRange,
+      targetRIR: rir,
+      rationale: `Ultima vez: ${previous.map((s) => setLabel(s)).join(', ')}.${noLoad ? '' : ' Sube la carga cuando completes todas las series con buena tecnica.'}`,
+      basis: lastSets.length > 0 ? 'hold' : 'carried-over',
+    }
+  }
+
   const working = lastSets.filter((s) => !s.isWarmup && s.reps > 0)
 
   if (working.length === 0) {

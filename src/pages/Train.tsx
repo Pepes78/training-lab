@@ -9,7 +9,7 @@ import {
   lastSetsForSlot,
   lastSetsForExercise,
 } from '@/store/useApp'
-import { isDeloadWeek, prescribedSets, slotsOfDay, type Slot } from '@/types/routine'
+import { blockInWeek, isDeloadWeek, prescribedSets, slotsOfDay, type Slot } from '@/types/routine'
 import type { Exercise } from '@/types/catalog'
 import type { SetLog } from '@/types/logs'
 import { suggestNext } from '@/lib/progression'
@@ -17,10 +17,21 @@ import { rankSubstitutions } from '@/lib/substitutions'
 import { estimate1RM } from '@/lib/e1rm'
 import { summarizeSession } from '@/lib/milestones'
 import { fmt, ladderFor, snapToLadder, type LoadLadder } from '@/lib/increments'
+import {
+  clock,
+  fmtMeters,
+  hasNoLoad,
+  LONG_SECONDS,
+  metersNote,
+  metricOf,
+  rangeLabel,
+  setLabel,
+} from '@/lib/metric'
 import { FunFactList } from '@/components/FunFacts'
 import { WeightPicker } from '@/components/WeightPicker'
 import { RestBar } from '@/components/RestBar'
 import { ChipSelect, rangeValues } from '@/components/ChipSelect'
+import { TimeField } from '@/components/TimeField'
 import { ExerciseDemo } from '@/components/ExerciseDemo'
 import { SlotEditorSheet } from '@/components/SlotEditor'
 import { Badge, Button, Card, EmptyState, Sheet } from '@/components/ui'
@@ -91,8 +102,10 @@ export default function Train() {
 
   const routine = cycle.routineSnapshot
   const day = routine.days[Math.min(dayIdx, routine.days.length - 1)]
-  const slots = slotsOfDay(day)
+  const slots = slotsOfDay(day, week)
   const slot = slots[Math.min(exIdx, slots.length - 1)]
+  // En dias que alternan sesiones, cual toca esta semana
+  const variant = day.blocks.find((b) => b.weeks && b.label && blockInWeek(b, week))?.label
 
   const session = sessions.find((s) => s.cycleId === cycle.id && s.week === week && s.dayId === day.id)
   const sessionSets = session ? setLogs.filter((l) => l.sessionId === session.id) : []
@@ -142,6 +155,7 @@ export default function Train() {
           </button>
           <div className="min-w-0 flex-1">
             <div className="truncate text-[13px] font-medium text-ink">{day.name}</div>
+            {variant && <div className="truncate text-[11px] text-accent-strong">{variant}</div>}
           </div>
           <span className="num shrink-0 text-[12px] text-ink-muted">
             {exIdx + 1} de {slots.length}
@@ -160,6 +174,15 @@ export default function Train() {
             reserva: el objetivo es disipar fatiga, no rendir.
           </p>
         </div>
+      )}
+
+      {day.notes && (
+        <details className="card px-3 py-2" open={sessionSets.length === 0} key={`${day.id}-${week}`}>
+          <summary className="cursor-pointer text-[12px] font-semibold text-ink">Notas del dia</summary>
+          <p className="mt-1 text-[12px] leading-relaxed whitespace-pre-line text-ink-secondary">
+            {day.notes}
+          </p>
+        </details>
       )}
 
       {/* ── Ejercicio en curso ── */}
@@ -353,18 +376,23 @@ function ExerciseFocus({
   const { cycle, getOrCreateSession, logSet, removeSet, updateSettings } = useApp()
   const routine = cycle!.routineSnapshot
 
+  const metric = metricOf(slot, exercise)
+  const isSeconds = metric === 'seconds'
+  const isMeters = metric === 'meters'
+  const inMinutes = isSeconds && slot.repRange[0] >= LONG_SECONDS
+  const noLoad = hasNoLoad(exercise, metric)
+
   // La escalera del aparato manda sobre el incremento global: sugerir 81,25 kg
   // en una polea cuyo primer disco son 5 y sube de 8 en 8 seria proponer una
   // carga que no existe.
   const ladder = ladderFor(exercise, ladders, minPlate)
   const suggestion = useMemo(() => {
     const raw = suggestNext(routine, slot, exercise, week, lastSets, ladder.step, lastWeek, priorRoutineSets)
-    return raw.weightKg === null
+    return raw.weightKg === null || isMeters
       ? raw
       : { ...raw, weightKg: snapToLadder(raw.weightKg, ladder) }
-  }, [routine, slot, exercise, week, lastSets, ladder, lastWeek, priorRoutineSets])
+  }, [routine, slot, exercise, week, lastSets, ladder, lastWeek, priorRoutineSets, isMeters])
 
-  const isSeconds = (slot.metric ?? exercise.defaultMetric) === 'seconds'
   const lastWeight = lastSets.length > 0 ? Math.max(...lastSets.map((s) => s.weightKg)) : undefined
 
   // Referencia de carga: lo movido hoy manda sobre la sugerencia previa
@@ -373,6 +401,8 @@ function ExerciseFocus({
   const [weight, setWeight] = useState<number | ''>('')
   const [reps, setReps] = useState<number | ''>('')
   const [rir, setRir] = useState<number | ''>('')
+  /** Tiempo empleado en una serie por distancia. Opcional. */
+  const [time, setTime] = useState<number | ''>('')
 
   // Al entrar, la prescripcion viene ya elegida: lo normal es aceptarla
   useEffect(() => {
@@ -381,8 +411,9 @@ function ExerciseFocus({
   }, [pickerBase])
 
   useEffect(() => {
-    if (reps === '') setReps(slot.repRange[1])
-    if (rir === '' && typeof suggestion.targetRIR === 'number') setRir(suggestion.targetRIR)
+    // En un rodaje largo se parte del minimo; en series, del tope del rango
+    if (reps === '') setReps(slot.repRange[inMinutes ? 0 : 1])
+    if (rir === '' && !noLoad && !isMeters && typeof suggestion.targetRIR === 'number') setRir(suggestion.targetRIR)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -392,7 +423,7 @@ function ExerciseFocus({
   // En dominadas o flexiones la carga es el propio cuerpo: exigir un peso
   // impediria registrar la serie. En barra o maquina, en cambio, un 0 kg seria
   // casi siempre un descuido.
-  const needsWeight = exercise.equipment !== 'bodyweight'
+  const needsWeight = exercise.equipment !== 'bodyweight' && !noLoad
 
   const add = async () => {
     if (reps === '' || reps <= 0) return
@@ -402,17 +433,31 @@ function ExerciseFocus({
       slotId: slot.slotId,
       exerciseId: exercise.id,
       setIndex: nextSetIndex,
-      weightKg: weight === '' ? 0 : weight,
-      reps: isSeconds ? 0 : reps,
-      seconds: isSeconds ? reps : undefined,
+      weightKg: weight === '' || noLoad ? 0 : weight,
+      reps: metric === 'reps' ? reps : 0,
+      seconds: isSeconds ? reps : isMeters && time !== '' ? time : undefined,
+      notes: isMeters ? metersNote(reps) : undefined,
       rir: rir === '' ? undefined : rir,
       isWarmup: false,
     })
+    setTime('')
     const restSec = slot.restSec ?? 90
     if (restSec > 0) onRest(restSec)
   }
 
-  const repChips = rangeValues(slot.repRange, 5)
+  const repChips = inMinutes
+    ? rangeValues([Math.round(slot.repRange[0] / 60), Math.round(slot.repRange[1] / 60)], 5)
+    : rangeValues(slot.repRange, 5)
+
+  // Lo que se va a registrar, para el boton
+  const amount =
+    reps === ''
+      ? ''
+      : isMeters
+        ? `${fmtMeters(reps)}${time === '' ? '' : ` en ${clock(time)}`}`
+        : inMinutes
+          ? `${fmt(reps / 60)} min`
+          : `${reps}${isSeconds ? 's' : ''}`
 
   return (
     <Card className="!p-0 overflow-hidden">
@@ -427,11 +472,14 @@ function ExerciseFocus({
               {exercise.name.es}
             </h2>
             <div className="num mt-1 text-[12px] text-ink-secondary">
-              {targetSets} × {slot.repRange[0]}–{slot.repRange[1]}
-              {isSeconds ? ' s' : ' reps'}
-              {typeof suggestion.targetRIR === 'number' && ` · RIR ${suggestion.targetRIR}`}
+              {targetSets} × {rangeLabel(slot.repRange, metric)}
+              {slot.perSide && ' por lado'}
+              {!noLoad && !isMeters && typeof suggestion.targetRIR === 'number' && ` · RIR ${suggestion.targetRIR}`}
               {slot.restSec ? ` · ${slot.restSec}s` : ''}
             </div>
+            {slot.notes && (
+              <p className="mt-1.5 text-[12px] leading-relaxed text-ink-secondary">{slot.notes}</p>
+            )}
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {complete && (
                 <Badge tone="good" icon="✓">
@@ -480,10 +528,7 @@ function ExerciseFocus({
                 className="group flex items-center gap-1.5 rounded-lg border border-hairline bg-surface-sunken px-2.5 py-1.5"
               >
                 <span className="num text-[13px] font-medium text-ink">
-                  {s.weightKg > 0 ? fmt(s.weightKg) : 'PC'}
-                  <span className="text-ink-muted">×</span>
-                  {s.seconds ?? s.reps}
-                  {s.seconds ? 's' : ''}
+                  {setLabel(s)}
                 </span>
                 {s.rir !== undefined && (
                   <span className="num text-[11px] text-ink-muted">@{s.rir}</span>
@@ -510,50 +555,61 @@ function ExerciseFocus({
 
       {/* Que carga: el numero que importa, con el porque debajo */}
       <div className="border-t border-hairline bg-surface-sunken/60 p-4">
-        <div className="mb-2 flex items-baseline gap-2">
-          <span className="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
-            {suggestion.basis === 'add-weight'
-              ? 'Sube peso'
-              : suggestion.basis === 'back-off'
-                ? 'Baja peso'
-                : suggestion.basis === 'deload'
-                  ? 'Descarga'
-                  : suggestion.basis === 'first-time'
-                    ? 'Primera vez'
-                    : suggestion.basis === 'carried-over'
-                      ? 'Ultimo peso conocido'
-                      : 'Manten carga'}
-          </span>
-        </div>
+        {!noLoad && (
+          <div className="mb-2 flex items-baseline gap-2">
+            <span className="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
+              {suggestion.basis === 'add-weight'
+                ? 'Sube peso'
+                : suggestion.basis === 'back-off'
+                  ? 'Baja peso'
+                  : suggestion.basis === 'deload'
+                    ? 'Descarga'
+                    : suggestion.basis === 'first-time'
+                      ? 'Primera vez'
+                      : suggestion.basis === 'carried-over'
+                        ? 'Ultimo peso conocido'
+                        : 'Manten carga'}
+            </span>
+          </div>
+        )}
 
-        <WeightPicker
-          exercise={exercise}
-          suggested={pickerBase}
-          value={weight}
-          onChange={setWeight}
-          lastWeight={lastWeight}
-          ladders={ladders}
-          fallbackStep={minPlate}
-          onSaveLadder={(exerciseId, next) =>
-            void updateSettings({ exerciseLadders: { ...ladders, [exerciseId]: next } })
-          }
-          onResetLadder={(exerciseId) => {
-            const rest = { ...ladders }
-            delete rest[exerciseId]
-            void updateSettings({ exerciseLadders: rest })
-          }}
-        />
+        {!noLoad && (
+          <WeightPicker
+            exercise={exercise}
+            suggested={pickerBase}
+            value={weight}
+            onChange={setWeight}
+            lastWeight={lastWeight}
+            ladders={ladders}
+            fallbackStep={minPlate}
+            exact={isMeters}
+            onSaveLadder={(exerciseId, next) =>
+              void updateSettings({ exerciseLadders: { ...ladders, [exerciseId]: next } })
+            }
+            onResetLadder={(exerciseId) => {
+              const rest = { ...ladders }
+              delete rest[exerciseId]
+              void updateSettings({ exerciseLadders: rest })
+            }}
+          />
+        )}
 
         <p className="mt-2 text-[12px] leading-snug text-ink-secondary">{suggestion.rationale}</p>
 
         <div className="mt-3 grid grid-cols-2 gap-3">
           <ChipSelect
-            label={isSeconds ? 'Segundos' : 'Reps'}
+            label={isMeters ? 'Metros' : inMinutes ? 'Minutos' : isSeconds ? 'Segundos' : 'Reps'}
             values={repChips}
-            value={reps}
-            onChange={setReps}
+            value={inMinutes && reps !== '' ? reps / 60 : reps}
+            onChange={(v) => setReps(inMinutes && v !== '' ? v * 60 : v)}
           />
-          <ChipSelect label="RIR" values={[0, 1, 2, 3, 4]} value={rir} onChange={setRir} />
+          {isMeters ? (
+            <TimeField label="Tiempo (opcional)" value={time} onChange={setTime} />
+          ) : (
+            !noLoad && (
+              <ChipSelect label="RIR" values={[0, 1, 2, 3, 4]} value={rir} onChange={setRir} />
+            )
+          )}
         </div>
 
         <Button
@@ -567,7 +623,7 @@ function ExerciseFocus({
               con peso, un "PC" mientras el campo esta vacio es enganoso */}
           {reps === '' || (needsWeight && weight === '')
             ? `Registrar serie ${nextSetIndex}`
-            : `Registrar serie ${nextSetIndex} · ${weight === '' || weight === 0 ? 'PC' : fmt(weight)} × ${reps}${isSeconds ? 's' : ''}`}
+            : `Registrar serie ${nextSetIndex} · ${noLoad ? '' : `${weight === '' || weight === 0 ? 'PC' : fmt(weight)} × `}${amount}`}
         </Button>
 
         {complete && hasNext && (
@@ -582,7 +638,7 @@ function ExerciseFocus({
         <div className="border-t border-hairline px-4 py-2.5">
           <div className="flex items-center gap-2">
             <span className="num text-[11px] text-ink-muted">
-              Ultima vez · {lastSets.map((s) => `${fmt(s.weightKg)}×${s.reps}`).join(' · ')}
+              Ultima vez · {lastSets.map(setLabel).join(' | ')}
             </span>
             <Link
               to={`/ejercicio/${exercise.id}`}
@@ -687,17 +743,16 @@ function SessionDone({ sets }: { sets: SetLog[] }) {
   }, [metrics])
 
   const summary = useMemo(() => summarizeSession(sets, bodyweight), [sets, bodyweight])
-  if (summary.tonnageKg <= 0) return null
 
   return (
     <Card>
-      <div className="mb-3 flex items-center gap-2">
+      <div className={clsx('flex items-center gap-2', summary.facts.length > 0 && 'mb-3')}>
         <span className="text-[18px]" aria-hidden>
           ✓
         </span>
         <h3 className="text-[14px] font-semibold text-ink">Entrenamiento completado</h3>
       </div>
-      <FunFactList facts={summary.facts} />
+      {summary.facts.length > 0 && <FunFactList facts={summary.facts} />}
     </Card>
   )
 }

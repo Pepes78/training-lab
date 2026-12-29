@@ -12,7 +12,7 @@ export function FunFactCard({ fact, tone = 'accent' }: { fact: FunFact; tone?: '
     <div
       className={
         tone === 'accent'
-          ? 'rounded-xl border border-[#cfe1f9] bg-accent-soft p-4'
+          ? 'rounded-xl border border-[#b5cbe8] bg-accent-soft p-4'
           : 'rounded-xl border border-hairline bg-white p-4'
       }
     >

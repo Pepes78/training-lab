@@ -37,6 +37,8 @@ interface Props {
   lastWeight?: number
   ladders: Record<string, LoadLadder>
   fallbackStep: number
+  /** Ofrece la carga sugerida tal cual, sin ajustarla a la escalera. */
+  exact?: boolean
   onSaveLadder: (exerciseId: string, ladder: LoadLadder) => void
   onResetLadder: (exerciseId: string) => void
 }
@@ -49,6 +51,7 @@ export function WeightPicker({
   lastWeight,
   ladders,
   fallbackStep,
+  exact = false,
   onSaveLadder,
   onResetLadder,
 }: Props) {
@@ -62,7 +65,7 @@ export function WeightPicker({
   // Sin referencia previa no hay tres cargas que ofrecer: proponer la carga
   // minima como "sugerida" seria inventarse un dato.
   const base = suggested ?? (typeof value === 'number' && value > 0 ? value : null)
-  const options = useMemo(() => (base === null ? [] : loadOptions(base, ladder)), [base, ladder])
+  const options = useMemo(() => (base === null ? [] : loadOptions(base, ladder, exact)), [base, ladder, exact])
 
   const isCustomWeight = typeof value === 'number' && !options.some((o) => o.kg === value)
   const selectedPlate = byPlates && typeof value === 'number' ? platePosition(value, ladder) : null
