@@ -14,7 +14,7 @@ import {
   type Muscle,
   type SetMetric,
 } from '@/types/catalog'
-import { metricOf } from '@/lib/metric'
+import { LONG_SECONDS, metricOf } from '@/lib/metric'
 import { rankSubstitutions } from '@/lib/substitutions'
 import { Button, NumberField, Sheet } from '@/components/ui'
 
@@ -30,6 +30,13 @@ const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u03
 
 const selectClass =
   'h-11 w-full rounded-lg border border-hairline bg-white px-3 text-[14px] text-ink focus:border-accent focus:outline-none'
+
+/** Rango de partida al pasar a un ejercicio que se mide de otra forma. */
+const DEFAULT_RANGE: Record<SetMetric, [number, number]> = {
+  reps: [8, 12],
+  seconds: [30, 60],
+  meters: [20, 20],
+}
 
 const slugify = (name: string) =>
   normalize(name)
@@ -79,8 +86,12 @@ function SlotEditorBody({
   const [picking, setPicking] = useState(false)
   const [query, setQuery] = useState('')
   const [sets, setSets] = useState<number | ''>(slot.sets)
-  const [repMin, setRepMin] = useState<number | ''>(slot.repRange[0])
-  const [repMax, setRepMax] = useState<number | ''>(slot.repRange[1])
+  const [metric, setMetric] = useState<SetMetric>(() => metricOf(slot, catalog[slot.exerciseId]))
+  // Los trabajos largos por tiempo se editan en minutos, como se muestran
+  const [inMinutes, setInMinutes] = useState(metric === 'seconds' && slot.repRange[0] >= LONG_SECONDS)
+  const scale = inMinutes ? 60 : 1
+  const [repMin, setRepMin] = useState<number | ''>(slot.repRange[0] / scale)
+  const [repMax, setRepMax] = useState<number | ''>(slot.repRange[1] / scale)
   const [rest, setRest] = useState<number | ''>(slot.restSec ?? '')
   const [notes, setNotes] = useState(slot.notes ?? '')
   const [saving, setSaving] = useState(false)
@@ -97,7 +108,27 @@ function SlotEditorBody({
   const original = catalog[slot.exerciseId]
   const chosen = pending && pending.id === exerciseId ? pending : catalog[exerciseId]
 
-  const unit = { reps: 'Reps', seconds: 'Seg', meters: 'Metros' }[metricOf(slot, chosen)]
+  const unit = inMinutes ? 'Minutos' : { reps: 'Reps', seconds: 'Seg', meters: 'Metros' }[metric]
+  const originalMetric = metricOf(slot, original)
+
+  /**
+   * Elige ejercicio y ajusta la medida: 1000 m no pueden pasar a ser 1000 reps.
+   * Entre carrera y bici se respeta la del hueco (un rodaje sigue en minutos).
+   */
+  const choose = (ex: Exercise) => {
+    setExerciseId(ex.id)
+    const bothCardio = original?.equipment === 'cardio' && ex.equipment === 'cardio'
+    const next =
+      ex.id === slot.exerciseId || bothCardio ? originalMetric : ex.defaultMetric
+    if (next === metric) return
+    const back = next === originalMetric
+    const long = back && next === 'seconds' && slot.repRange[0] >= LONG_SECONDS
+    const [min, max] = back ? slot.repRange : DEFAULT_RANGE[next]
+    setMetric(next)
+    setInMinutes(long)
+    setRepMin(min / (long ? 60 : 1))
+    setRepMax(max / (long ? 60 : 1))
+  }
 
   const createExercise = () => {
     const name = newName.trim()
@@ -105,7 +136,7 @@ function SlotEditorBody({
     const base = slugify(name)
     let id = base
     for (let n = 2; catalog[id]; n++) id = `${base}-${n}`
-    setPending({
+    const created: Exercise = {
       id,
       name: { es: name },
       pattern: newPattern,
@@ -118,8 +149,9 @@ function SlotEditorBody({
       aliases: [],
       isRegression: false,
       isCustom: true,
-    })
-    setExerciseId(id)
+    }
+    setPending(created)
+    choose(created)
     setCreating(false)
     setPicking(false)
     setQuery('')
@@ -148,7 +180,8 @@ function SlotEditorBody({
       {
         exerciseId,
         sets,
-        repRange: [repMin, repMax],
+        repRange: [Math.round(repMin * scale), Math.round(repMax * scale)],
+        metric: chosen && chosen.defaultMetric === metric ? undefined : metric,
         restSec: rest === '' ? undefined : Math.min(600, rest),
         notes: notes.trim() === '' ? undefined : notes.trim(),
       },
@@ -302,7 +335,7 @@ function SlotEditorBody({
                   <button
                     key={exercise.id}
                     onClick={() => {
-                      setExerciseId(exercise.id)
+                      choose(exercise)
                       setPicking(false)
                       setQuery('')
                     }}

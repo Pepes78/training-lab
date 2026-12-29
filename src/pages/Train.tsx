@@ -188,7 +188,8 @@ export default function Train() {
       {/* ── Ejercicio en curso ── */}
       {exercise ? (
         <ExerciseFocus
-          key={`${day.id}-${slot.slotId}-${week}-${exercise.id}`}
+          // El rango forma parte de la clave: al editarlo, las fichas parten de el
+          key={`${day.id}-${slot.slotId}-${week}-${exercise.id}-${slot.repRange.join('-')}-${metricOf(slot, exercise)}`}
           slot={slot}
           exercise={exercise}
           originalExercise={catalog[slot.exerciseId]}
@@ -396,7 +397,10 @@ function ExerciseFocus({
   const lastWeight = lastSets.length > 0 ? Math.max(...lastSets.map((s) => s.weightKg)) : undefined
 
   // Referencia de carga: lo movido hoy manda sobre la sugerencia previa
-  const pickerBase = done.length > 0 ? done[done.length - 1].weightKg : suggestion.weightKg
+  // (salvo que esas series fueran de otro ejercicio, cambiado a media sesion)
+  const doneSame = done.filter((s) => s.exerciseId === exercise.id)
+  const pickerBase =
+    doneSame.length > 0 ? doneSame[doneSame.length - 1].weightKg : suggestion.weightKg
 
   const [weight, setWeight] = useState<number | ''>('')
   const [reps, setReps] = useState<number | ''>('')

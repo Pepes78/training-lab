@@ -37,7 +37,7 @@ interface TrainPos {
 }
 
 /** Campos de un ejercicio de la rutina que se pueden editar de forma permanente. */
-export type SlotPatch = Partial<Pick<Slot, 'exerciseId' | 'sets' | 'repRange' | 'restSec' | 'notes'>>
+export type SlotPatch = Partial<Pick<Slot, 'exerciseId' | 'sets' | 'repRange' | 'metric' | 'restSec' | 'notes'>>
 
 function applySlotPatch(
   routine: Routine,
