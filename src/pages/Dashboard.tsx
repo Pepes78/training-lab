@@ -8,7 +8,7 @@ import { estimate1RM } from '@/lib/e1rm'
 import { tonnageFact, totalTonnage, weightChangeFact, type FunFact } from '@/lib/milestones'
 import { FunFactList } from '@/components/FunFacts'
 import { slotsOfDay } from '@/types/routine'
-import { formatLong } from '@/lib/date'
+import { formatLong, formatShort } from '@/lib/date'
 
 /* ============================================================================
  *  Panel principal
@@ -264,7 +264,7 @@ export default function Dashboard() {
                   </span>
                   <span className="flex-1 text-[14px] font-medium text-ink">{d.name}</span>
                   <span className="num text-[11px] text-ink-muted">
-                    {slotsOfDay(d, week).length} ejercicios
+                    {s && done ? `hecho el ${formatShort(s.date)}` : `${slotsOfDay(d, week).length} ejercicios`}
                   </span>
                 </Link>
               )

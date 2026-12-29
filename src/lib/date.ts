@@ -61,6 +61,11 @@ export function formatLong(iso: string): string {
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`
 }
 
+/** "lunes 4 ene 2027" */
+export function formatDay(iso: string): string {
+  return `${weekdayName(iso)} ${formatLong(iso)}`
+}
+
 const DOW = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo']
 
 export function weekdayName(iso: string): string {

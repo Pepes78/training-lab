@@ -11,7 +11,8 @@ import {
 } from '@/store/useApp'
 import { blockInWeek, isDeloadWeek, prescribedSets, slotsOfDay, type Slot } from '@/types/routine'
 import type { Exercise } from '@/types/catalog'
-import type { SetLog } from '@/types/logs'
+import type { Session, SetLog } from '@/types/logs'
+import { formatDay, formatShort, toISODate } from '@/lib/date'
 import { suggestNext } from '@/lib/progression'
 import { rankSubstitutions } from '@/lib/substitutions'
 import { estimate1RM } from '@/lib/e1rm'
@@ -280,9 +281,9 @@ export default function Train() {
       {/* ── Cierre de sesion ── */}
       {session && sessionSets.length > 0 && (
         session.status === 'completed' ? (
-          <SessionDone sets={sessionSets} />
+          <SessionDone key={session.id} session={session} sets={sessionSets} />
         ) : (
-          <FinishSession sessionId={session.id} sets={sessionSets} />
+          <FinishSession key={session.id} session={session} sets={sessionSets} />
         )
       )}
 
@@ -293,6 +294,15 @@ export default function Train() {
         week={week}
         dayIdx={dayIdx}
         days={routine.days.map((d) => d.name)}
+        doneOn={(w, i) =>
+          sessions.find(
+            (s) =>
+              s.cycleId === cycle.id &&
+              s.week === w &&
+              s.dayId === routine.days[i].id &&
+              s.status === 'completed',
+          )?.date
+        }
         deloadWeeks={Array.from({ length: cycle.targetWeeks }, (_, i) => i + 1).filter((w) =>
           isDeloadWeek(routine, w),
         )}
@@ -666,6 +676,7 @@ function WeekDayPicker({
   week,
   dayIdx,
   days,
+  doneOn,
   deloadWeeks,
   onPick,
 }: {
@@ -675,6 +686,8 @@ function WeekDayPicker({
   week: number
   dayIdx: number
   days: string[]
+  /** Fecha en que se completo ese dia de esa semana, si se hizo. */
+  doneOn: (week: number, dayIdx: number) => string | undefined
   deloadWeeks: number[]
   onPick: (week: number, dayIdx: number) => void
 }) {
@@ -716,7 +729,9 @@ function WeekDayPicker({
             Dia
           </h4>
           <div className="space-y-1.5">
-            {days.map((name, i) => (
+            {days.map((name, i) => {
+              const done = doneOn(w, i)
+              return (
               <button
                 key={name}
                 onClick={() => onPick(w, i)}
@@ -727,9 +742,13 @@ function WeekDayPicker({
                     : 'border-hairline bg-white text-ink hover:bg-surface-sunken',
                 )}
               >
-                {name}
+                <span className="min-w-0 flex-1">{name}</span>
+                {done && (
+                  <span className="num shrink-0 text-[12px] text-[#0a7a0a]">✓ {formatShort(done)}</span>
+                )}
               </button>
-            ))}
+              )
+            })}
           </div>
         </div>
       </div>
@@ -739,7 +758,29 @@ function WeekDayPicker({
 
 /* ── Cierre de sesion ─────────────────────────────────────────────────── */
 
-function SessionDone({ sets }: { sets: SetLog[] }) {
+/** Dia en que se hizo el entreno. Editable por si se registra a posteriori. */
+function DateField({ value, onChange }: { value: string; onChange: (iso: string) => void }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-[11px] font-medium tracking-wide text-ink-muted uppercase">
+        Fecha del entreno
+      </span>
+      <input
+        type="date"
+        value={value}
+        max={toISODate()}
+        // Vaciar el campo no borra la fecha: un entreno siempre tiene dia
+        onChange={(e) => e.target.value && onChange(e.target.value)}
+        className="h-11 w-full rounded-lg border border-hairline bg-white px-3 text-[14px] text-ink focus:border-accent focus:outline-none"
+      />
+    </label>
+  )
+}
+
+function SessionDone({ session, sets }: { session: Session; sets: SetLog[] }) {
+  const updateSession = useApp((s) => s.updateSession)
+  const [editing, setEditing] = useState(false)
+  const [date, setDate] = useState(session.date)
   const metrics = useApp((s) => s.metrics)
   const bodyweight = useMemo(() => {
     const bw = metrics.filter((m) => m.metric === 'bodyweight').sort((a, b) => b.date.localeCompare(a.date))
@@ -754,16 +795,38 @@ function SessionDone({ sets }: { sets: SetLog[] }) {
         <span className="text-[18px]" aria-hidden>
           ✓
         </span>
-        <h3 className="text-[14px] font-semibold text-ink">Entrenamiento completado</h3>
+        <div className="min-w-0 flex-1">
+          <h3 className="text-[14px] font-semibold text-ink">Entrenamiento completado</h3>
+          <p className="text-[12px] text-ink-secondary">Hecho el {formatDay(session.date)}</p>
+        </div>
+        <Button size="sm" onClick={() => setEditing((e) => !e)}>
+          {editing ? 'Cancelar' : 'Cambiar fecha'}
+        </Button>
       </div>
+      {editing && (
+        <div className="my-3 space-y-2">
+          <DateField value={date} onChange={setDate} />
+          <Button
+            variant="primary"
+            className="w-full"
+            onClick={async () => {
+              await updateSession({ ...session, date })
+              setEditing(false)
+            }}
+          >
+            Guardar fecha
+          </Button>
+        </div>
+      )}
       {summary.facts.length > 0 && <FunFactList facts={summary.facts} />}
     </Card>
   )
 }
 
-function FinishSession({ sessionId, sets }: { sessionId: string; sets: SetLog[] }) {
-  const { sessions, updateSession, metrics } = useApp()
-  const session = sessions.find((s) => s.id === sessionId)
+function FinishSession({ session, sets }: { session: Session; sets: SetLog[] }) {
+  const { updateSession, metrics } = useApp()
+  // El dia de la primera serie, no el de cerrar: a veces se cierra al dia siguiente
+  const [date, setDate] = useState(session.date)
   const [effort, setEffort] = useState<number | ''>('')
 
   const bodyweight = useMemo(() => {
@@ -771,8 +834,6 @@ function FinishSession({ sessionId, sets }: { sessionId: string; sets: SetLog[] 
     return bw[0]?.value
   }, [metrics])
   const summary = useMemo(() => summarizeSession(sets, bodyweight), [sets, bodyweight])
-
-  if (!session) return null
 
   return (
     <Card>
@@ -805,12 +866,16 @@ function FinishSession({ sessionId, sets }: { sessionId: string; sets: SetLog[] 
         ))}
         <span className="text-[11px] text-ink-muted">1 fresco · 5 destruido</span>
       </div>
+      <div className="mt-3">
+        <DateField value={date} onChange={setDate} />
+      </div>
       <Button
         variant="primary"
         className="mt-3 w-full"
         onClick={() =>
           void updateSession({
             ...session,
+            date,
             status: 'completed',
             completedAt: new Date().toISOString(),
             perceivedEffort: effort === '' ? undefined : effort,
