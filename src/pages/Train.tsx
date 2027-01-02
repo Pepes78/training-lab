@@ -9,7 +9,7 @@ import {
   lastSetsForSlot,
   lastSetsForExercise,
 } from '@/store/useApp'
-import { blockInWeek, isDeloadWeek, prescribedSets, slotsOfDay, type Slot } from '@/types/routine'
+import { blockInWeek, isDeloadWeek, prescribedSets, slotsOfDay, withSlotMoved, type Slot } from '@/types/routine'
 import type { Exercise } from '@/types/catalog'
 import type { Session, SetLog } from '@/types/logs'
 import { formatDay, formatShort, toISODate } from '@/lib/date'
@@ -32,6 +32,7 @@ import { FunFactList } from '@/components/FunFacts'
 import { WeightPicker } from '@/components/WeightPicker'
 import { RestBar } from '@/components/RestBar'
 import { ChipSelect, rangeValues } from '@/components/ChipSelect'
+import { MoveButtons } from '@/components/MoveButtons'
 import { TimeField } from '@/components/TimeField'
 import { ExerciseDemo } from '@/components/ExerciseDemo'
 import { SlotAddSheet, SlotEditorSheet } from '@/components/SlotEditor'
@@ -65,6 +66,7 @@ export default function Train() {
     startRest,
     extendRest,
     clearRest,
+    moveSlot,
   } = useApp()
   const currentWeek = useCurrentWeek()
   const catalog = useCatalog()
@@ -86,6 +88,7 @@ export default function Train() {
   const [swapping, setSwapping] = useState<{ slot: Slot; exercise: Exercise } | null>(null)
   const [editing, setEditing] = useState<Slot | null>(null)
   const [addingAfter, setAddingAfter] = useState<string | null>(null)
+  const [ordering, setOrdering] = useState(false)
 
   if (!cycle) {
     return (
@@ -119,6 +122,15 @@ export default function Train() {
 
   const effectiveExercise = (s: Slot) =>
     catalog[overrideFor(s.slotId)?.replacementExerciseId ?? s.exerciseId]
+
+  // El ejercicio en curso sigue siendo el mismo aunque cambie de sitio
+  const move = async (slotId: string, dir: -1 | 1) => {
+    const moved = withSlotMoved(routine, slotId, dir, week)
+    if (!moved) return
+    const order = slotsOfDay(moved.days.find((d) => d.id === day.id)!, week)
+    await moveSlot(cycle.routineId, slotId, dir, week)
+    updatePos({ exIdx: order.findIndex((s) => s.slotId === slot.slotId) })
+  }
 
   const exercise = effectiveExercise(slot)
   const setsFor = (s: Slot) =>
@@ -223,10 +235,15 @@ export default function Train() {
 
       {/* ── Resto del dia ── */}
       <Card className="!p-0 overflow-hidden">
-        <div className="border-b border-hairline px-4 py-2.5">
+        <div className="flex items-center justify-between gap-2 border-b border-hairline px-4 py-1.5">
           <h3 className="text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
             Resto del dia
           </h3>
+          {slots.length > 1 && (
+            <Button size="sm" variant="ghost" onClick={() => setOrdering((o) => !o)}>
+              {ordering ? 'Listo' : 'Ordenar'}
+            </Button>
+          )}
         </div>
         <div>
           {slots.map((s, i) => {
@@ -235,6 +252,23 @@ export default function Train() {
             const target = prescribedSets(routine, s, week)
             const complete = n >= target
             const isCurrent = i === exIdx
+            if (ordering && slots.length > 1) {
+              const name = ex?.name.es ?? s.exerciseId
+              return (
+                <div
+                  key={s.slotId}
+                  className="flex items-center gap-3 border-b border-hairline px-4 py-1.5 last:border-0"
+                >
+                  <span className="min-w-0 flex-1 truncate text-[13px] text-ink">{name}</span>
+                  <MoveButtons
+                    name={name}
+                    canUp={withSlotMoved(routine, s.slotId, -1, week) !== null}
+                    canDown={withSlotMoved(routine, s.slotId, 1, week) !== null}
+                    onMove={(dir) => void move(s.slotId, dir)}
+                  />
+                </div>
+              )
+            }
             return (
               <button
                 key={s.slotId}

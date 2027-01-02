@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { Exercise } from '@/types/catalog'
 import type { Routine, Slot } from '@/types/routine'
-import { routineSchema, withoutSlot, withSlotAfter } from '@/types/routine'
+import { routineSchema, withoutSlot, withSlotAfter, withSlotMoved } from '@/types/routine'
 import type {
   BodyMetric,
   BodyMetricKey,
@@ -133,6 +133,8 @@ interface AppState {
   ) => Promise<void>
   /** Quita un ejercicio de la plantilla y del ciclo activo. Las series registradas se conservan. */
   removeSlot: (routineId: string, slotId: string) => Promise<void>
+  /** Sube (-1) o baja (1) un ejercicio dentro de su dia, en la plantilla y en el ciclo activo. */
+  moveSlot: (routineId: string, slotId: string, dir: -1 | 1, week?: number) => Promise<void>
 
   setOverride: (week: number, slotId: string, exerciseId: string, reason?: string) => Promise<void>
   clearOverride: (week: number, slotId: string) => Promise<void>
@@ -389,6 +391,18 @@ export const useApp = create<AppState>((set, get) => ({
     if (nextTemplate) await db.saveRoutine(nextTemplate)
     if (cycle && cycle.routineId === routineId) {
       const next = withoutSlot(cycle.routineSnapshot, slotId)
+      if (next) await db.saveCycle({ ...cycle, routineSnapshot: next })
+    }
+    await get().refresh()
+  },
+
+  async moveSlot(routineId, slotId, dir, week) {
+    const { routines, cycle } = get()
+    const template = routines.find((r) => r.id === routineId)
+    const nextTemplate = template && withSlotMoved(template, slotId, dir, week)
+    if (nextTemplate) await db.saveRoutine(nextTemplate)
+    if (cycle && cycle.routineId === routineId) {
+      const next = withSlotMoved(cycle.routineSnapshot, slotId, dir, week)
       if (next) await db.saveCycle({ ...cycle, routineSnapshot: next })
     }
     await get().refresh()

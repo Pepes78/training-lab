@@ -7,6 +7,7 @@ import {
   GOAL_LABEL,
   LEVEL_LABEL,
   slotsOfDay,
+  withSlotMoved,
   type Routine,
   type Slot,
 } from '@/types/routine'
@@ -18,6 +19,7 @@ import { cycleContents, type CycleContents } from '@/lib/db'
 import { TEMPLATES } from '@/data/templates'
 import { metricOf, rangeLabel } from '@/lib/metric'
 import { PROMPT_TEMPLATE } from '@/data/prompt-template'
+import { MoveButtons } from '@/components/MoveButtons'
 import { RoutineWizard } from '@/components/RoutineWizard'
 
 /* ============================================================================
@@ -484,13 +486,24 @@ function DetailSheet({
   const catalog = useCatalog()
   const [editing, setEditing] = useState<Slot | null>(null)
   const [addingAfter, setAddingAfter] = useState<string | null>(null)
+  const [ordering, setOrdering] = useState(false)
+  const moveSlot = useApp((s) => s.moveSlot)
   if (!routine) return null
 
   return (
     <>
     <Sheet open onClose={onClose} title={routine.name}>
       <div className="space-y-4">
-        <p className="text-[11px] text-ink-muted">Toca un ejercicio para cambiarlo, editarlo o quitarlo.</p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[11px] text-ink-muted">
+            {ordering
+              ? 'Sube o baja cada ejercicio dentro de su dia.'
+              : 'Toca un ejercicio para cambiarlo, editarlo o quitarlo.'}
+          </p>
+          <Button size="sm" className="shrink-0" onClick={() => setOrdering((o) => !o)}>
+            {ordering ? 'Listo' : 'Ordenar'}
+          </Button>
+        </div>
         {routine.days.map((d) => (
           <div key={d.id}>
             <div className="flex items-baseline justify-between gap-2">
@@ -508,7 +521,19 @@ function DetailSheet({
                     {b.label ?? 'Alterna'} · semanas {b.weeks === 'odd' ? 'impares' : 'pares'}
                   </p>
                 )}
-                {b.exercises.map((s) => (
+                {b.exercises.map((s) => ordering ? (
+                <div key={s.slotId} className="flex items-center gap-2 px-1.5 py-1 text-[12px]">
+                  <span className="min-w-0 flex-1 text-ink-secondary">
+                    {catalog[s.exerciseId]?.name.es ?? s.exerciseId}
+                  </span>
+                  <MoveButtons
+                    name={catalog[s.exerciseId]?.name.es ?? s.exerciseId}
+                    canUp={withSlotMoved(routine, s.slotId, -1) !== null}
+                    canDown={withSlotMoved(routine, s.slotId, 1) !== null}
+                    onMove={(dir) => void moveSlot(routine.id, s.slotId, dir)}
+                  />
+                </div>
+                ) : (
                 <button
                   key={s.slotId}
                   onClick={() => setEditing(s)}
@@ -526,7 +551,7 @@ function DetailSheet({
                 </button>
                 ))}
                 {/* En dias alternos, un boton por sesion; si no, uno al final */}
-                {(b.weeks || bi === d.blocks.length - 1) && (
+                {!ordering && (b.weeks || bi === d.blocks.length - 1) && (
                   <button
                     onClick={() => setAddingAfter(b.exercises[b.exercises.length - 1].slotId)}
                     className="w-full rounded-md px-1.5 py-1.5 text-left text-[12px] font-medium text-accent hover:bg-surface-sunken"

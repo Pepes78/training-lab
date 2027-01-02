@@ -309,6 +309,46 @@ export function withSlotAfter(routine: Routine, afterSlotId: string, slot: Slot)
   }
 }
 
+/**
+ * Rutina con un ejercicio una posicion antes (-1) o despues (1), o null si ya
+ * esta en el extremo. Dentro de un bloque se mueve el ejercicio; en su borde se
+ * mueve el bloque entero, para no romper superseries ni mezclar sesiones A y B.
+ * Con `week` se saltan los bloques que esa semana no se ven.
+ */
+export function withSlotMoved(
+  routine: Routine,
+  slotId: string,
+  dir: -1 | 1,
+  week?: number,
+): Routine | null {
+  const swap = <T,>(list: T[], i: number, j: number) => {
+    const next = [...list]
+    ;[next[i], next[j]] = [next[j], next[i]]
+    return next
+  }
+  const day = routine.days.find((d) => slotsOfDay(d).some((s) => s.slotId === slotId))
+  if (!day) return null
+  const from = day.blocks.findIndex((b) => b.exercises.some((s) => s.slotId === slotId))
+  const block = day.blocks[from]
+  const i = block.exercises.findIndex((s) => s.slotId === slotId)
+
+  let blocks: Block[]
+  if (block.exercises[i + dir]) {
+    const exercises = swap(block.exercises, i, i + dir)
+    blocks = day.blocks.map((b) => (b === block ? { ...b, exercises } : b))
+  } else {
+    let to = from + dir
+    const skipped = (b: Block) =>
+      week !== undefined
+        ? !blockInWeek(b, week)
+        : Boolean(b.weeks && block.weeks && b.weeks !== block.weeks)
+    while (day.blocks[to] && skipped(day.blocks[to])) to += dir
+    if (!day.blocks[to]) return null
+    blocks = swap(day.blocks, from, to)
+  }
+  return { ...routine, days: routine.days.map((d) => (d === day ? { ...d, blocks } : d)) }
+}
+
 /** Rutina sin ese ejercicio, o null si dejaria un dia vacio alguna semana. */
 export function withoutSlot(routine: Routine, slotId: string): Routine | null {
   const days = routine.days.map((d) => ({
