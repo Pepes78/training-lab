@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useApp, useCatalog } from '@/store/useApp'
+import { useApp, useCatalog, useCurrentWeek } from '@/store/useApp'
 import {
   allSlots,
   deloadWeek,
   GOAL_LABEL,
   LEVEL_LABEL,
+  slotsOfDay,
   type Routine,
   type Slot,
 } from '@/types/routine'
@@ -32,6 +33,8 @@ export default function Routines() {
   const [importing, setImporting] = useState(false)
   const [wizardOpen, setWizardOpen] = useState(false)
   const [detail, setDetail] = useState<Routine | null>(null)
+  const [cycleDetail, setCycleDetail] = useState(false)
+  const week = useCurrentWeek()
   const [starting, setStarting] = useState<Routine | null>(null)
   const [deletingCycle, setDeletingCycle] = useState<Cycle | null>(null)
   const templates = TEMPLATES.filter((t) => !routines.some((r) => r.id === t.id))
@@ -107,6 +110,9 @@ export default function Routines() {
               </button>
             </div>
           </div>
+          <Button className="mt-3 w-full" onClick={() => setCycleDetail(true)}>
+            Ver rutina completa
+          </Button>
         </Card>
       )}
 
@@ -208,6 +214,12 @@ export default function Routines() {
       <DetailSheet
         routine={detail ? (routines.find((r) => r.id === detail.id) ?? null) : null}
         onClose={() => setDetail(null)}
+      />
+      {/* La copia del ciclo y no la plantilla: es lo que se esta entrenando */}
+      <DetailSheet
+        routine={cycleDetail && cycle ? cycle.routineSnapshot : null}
+        fromWeek={week}
+        onClose={() => setCycleDetail(false)}
       />
       <StartSheet
         // Sin la clave, la duracion se quedaba en 8 semanas fuera cual fuera la rutina
@@ -459,7 +471,16 @@ function ImportSheet({
 
 /* ── Detalle ───────────────────────────────────────────────────────────── */
 
-function DetailSheet({ routine, onClose }: { routine: Routine | null; onClose: () => void }) {
+function DetailSheet({
+  routine,
+  fromWeek,
+  onClose,
+}: {
+  routine: Routine | null
+  /** Semana en curso, si es la rutina del ciclo activo. */
+  fromWeek?: number
+  onClose: () => void
+}) {
   const catalog = useCatalog()
   const [editing, setEditing] = useState<Slot | null>(null)
   if (!routine) return null
@@ -471,7 +492,12 @@ function DetailSheet({ routine, onClose }: { routine: Routine | null; onClose: (
         <p className="text-[11px] text-ink-muted">Toca un ejercicio para cambiarlo o editarlo.</p>
         {routine.days.map((d) => (
           <div key={d.id}>
-            <h4 className="text-[13px] font-semibold text-ink">{d.name}</h4>
+            <div className="flex items-baseline justify-between gap-2">
+              <h4 className="text-[13px] font-semibold text-ink">{d.name}</h4>
+              <span className="num shrink-0 text-[11px] text-ink-muted">
+                {slotsOfDay(d, fromWeek ?? 1).reduce((n, s) => n + s.sets, 0)} series
+              </span>
+            </div>
             {d.focus && <p className="text-[11px] text-ink-muted">{d.focus}</p>}
             <div className="mt-1.5 space-y-1">
               {d.blocks.map((b, bi) => (
@@ -520,7 +546,7 @@ function DetailSheet({ routine, onClose }: { routine: Routine | null; onClose: (
         )}
       </div>
     </Sheet>
-    <SlotEditorSheet routineId={routine.id} slot={editing} onClose={() => setEditing(null)} />
+    <SlotEditorSheet routineId={routine.id} slot={editing} fromWeek={fromWeek} onClose={() => setEditing(null)} />
     </>
   )
 }
