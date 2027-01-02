@@ -330,7 +330,7 @@ export function Sheet({
         className="animate-in max-h-[88vh] w-full overflow-y-auto rounded-t-2xl bg-white sm:max-w-lg sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sticky top-0 flex items-center justify-between border-b border-hairline bg-white px-4 py-3">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-hairline bg-white px-4 py-3">
           <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
           <button
             onClick={onClose}
