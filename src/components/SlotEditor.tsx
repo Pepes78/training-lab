@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useApp, useCatalog, useCatalogList } from '@/store/useApp'
-import type { Slot } from '@/types/routine'
+import { withoutSlot, type Slot } from '@/types/routine'
 import {
   EQUIPMENT,
   EQUIPMENT_LABEL,
@@ -67,23 +67,71 @@ export function SlotEditorSheet({
   )
 }
 
+/** Punto de partida de un ejercicio nuevo. El id definitivo lo pone el store. */
+const NEW_SLOT: Slot = {
+  slotId: '',
+  exerciseId: '',
+  sets: 3,
+  repRange: [8, 12],
+  restSec: 90,
+  warmupSets: 0,
+  perSide: false,
+  substitutions: [],
+}
+
+/** Anade un ejercicio detras de `afterSlotId`. Cerrada si es null. */
+export function SlotAddSheet({
+  routineId,
+  afterSlotId,
+  onAdded,
+  onClose,
+}: {
+  routineId: string
+  afterSlotId: string | null
+  onAdded?: () => void
+  onClose: () => void
+}) {
+  if (!afterSlotId) return null
+  return (
+    <SlotEditorBody
+      key={afterSlotId}
+      routineId={routineId}
+      slot={NEW_SLOT}
+      afterSlotId={afterSlotId}
+      onAdded={onAdded}
+      onClose={onClose}
+    />
+  )
+}
+
 function SlotEditorBody({
   routineId,
   slot,
   fromWeek,
+  afterSlotId,
+  onAdded,
   onClose,
 }: {
   routineId: string
   slot: Slot
   fromWeek?: number
+  /** Si se indica, la hoja anade un ejercicio nuevo en vez de editar `slot`. */
+  afterSlotId?: string
+  onAdded?: () => void
   onClose: () => void
 }) {
-  const { updateSlot } = useApp()
+  const { updateSlot, addSlot, removeSlot, routines, cycle } = useApp()
+  const adding = afterSlotId !== undefined
+  const [removing, setRemoving] = useState(false)
+  const current =
+    cycle?.routineId === routineId ? cycle.routineSnapshot : routines.find((r) => r.id === routineId)
+  const removable = !adding && Boolean(current && withoutSlot(current, slot.slotId))
+
   const catalog = useCatalog()
   const catalogList = useCatalogList()
 
   const [exerciseId, setExerciseId] = useState(slot.exerciseId)
-  const [picking, setPicking] = useState(false)
+  const [picking, setPicking] = useState(adding)
   const [query, setQuery] = useState('')
   const [sets, setSets] = useState<number | ''>(slot.sets)
   const [metric, setMetric] = useState<SetMetric>(() => metricOf(slot, catalog[slot.exerciseId]))
@@ -123,7 +171,11 @@ function SlotEditorBody({
     if (next === metric) return
     const back = next === originalMetric
     const long = back && next === 'seconds' && slot.repRange[0] >= LONG_SECONDS
-    const [min, max] = back ? slot.repRange : DEFAULT_RANGE[next]
+    const [min, max] = back
+      ? slot.repRange
+      : next === 'meters' && ex.equipment === 'cardio'
+        ? [1000, 1000]
+        : DEFAULT_RANGE[next]
     setMetric(next)
     setInMinutes(long)
     setRepMin(min / (long ? 60 : 1))
@@ -174,30 +226,34 @@ function SlotEditorBody({
   const save = async () => {
     if (!valid) return
     setSaving(true)
-    await updateSlot(
-      routineId,
-      slot.slotId,
-      {
-        exerciseId,
-        sets,
-        repRange: [Math.round(repMin * scale), Math.round(repMax * scale)],
-        metric: chosen && chosen.defaultMetric === metric ? undefined : metric,
-        restSec: rest === '' ? undefined : Math.min(600, rest),
-        notes: notes.trim() === '' ? undefined : notes.trim(),
-      },
-      fromWeek,
-      pending && pending.id === exerciseId ? pending : undefined,
-    )
+    const patch = {
+      exerciseId,
+      sets,
+      repRange: [Math.round(repMin * scale), Math.round(repMax * scale)] as [number, number],
+      metric: chosen && chosen.defaultMetric === metric ? undefined : metric,
+      restSec: rest === '' ? undefined : Math.min(600, rest),
+      notes: notes.trim() === '' ? undefined : notes.trim(),
+    }
+    const custom = pending && pending.id === exerciseId ? pending : undefined
+    if (afterSlotId !== undefined) {
+      await addSlot(routineId, afterSlotId, { ...slot, ...patch }, custom)
+      onAdded?.()
+    } else {
+      await updateSlot(routineId, slot.slotId, patch, fromWeek, custom)
+    }
     setSaving(false)
     onClose()
   }
 
   return (
-    <Sheet open onClose={onClose} title="Editar ejercicio">
+    <Sheet open onClose={onClose} title={adding ? 'Añadir ejercicio' : 'Editar ejercicio'}>
       <div className="space-y-4">
         <p className="text-[12px] leading-relaxed text-ink-secondary">
-          Los cambios son <strong className="font-semibold text-ink">permanentes</strong>: se
-          aplican a la rutina y a tu ciclo en curso. Lo que ya registraste no se toca.
+          {adding ? 'El ejercicio queda ' : 'Los cambios son '}
+          <strong className="font-semibold text-ink">{adding ? 'fijo' : 'permanentes'}</strong>
+          {adding
+            ? ' en este dia, en la rutina y en tu ciclo en curso.'
+            : ': se aplican a la rutina y a tu ciclo en curso. Lo que ya registraste no se toca.'}
         </p>
 
         <div>
@@ -206,13 +262,13 @@ function SlotEditorBody({
           </span>
           <div className="flex items-center gap-2 rounded-lg border border-hairline bg-white px-3 py-2.5">
             <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-ink">
-              {chosen?.name.es ?? exerciseId}
+              {chosen?.name.es ?? (exerciseId || 'Elige un ejercicio')}
             </span>
             <Button size="sm" onClick={() => setPicking((p) => !p)}>
               {picking ? 'Cerrar' : 'Cambiar'}
             </Button>
           </div>
-          {exerciseId !== slot.exerciseId && (
+          {!adding && exerciseId !== slot.exerciseId && (
             <p className="mt-1 text-[11px] text-[#8a6200]">
               Antes: {original?.name.es ?? slot.exerciseId}
             </p>
@@ -328,7 +384,7 @@ function SlotEditorBody({
                 className="h-11 w-full rounded-lg border border-hairline bg-white px-3 text-[14px] text-ink focus:border-accent focus:outline-none"
               />
               <p className="mt-2 mb-1 text-[11px] text-ink-muted">
-                {query.trim() ? 'Resultados' : 'Alternativas equivalentes'}
+                {query.trim() ? 'Resultados' : adding ? '' : 'Alternativas equivalentes'}
               </p>
               <div className="max-h-64 space-y-1.5 overflow-y-auto">
                 {options.map(({ exercise, reason }) => (
@@ -350,7 +406,9 @@ function SlotEditorBody({
                   </button>
                 ))}
                 {options.length === 0 && (
-                  <p className="text-[13px] text-ink-muted">Sin resultados.</p>
+                  <p className="text-[13px] text-ink-muted">
+                    {adding && !query.trim() ? 'Escribe el nombre para buscarlo.' : 'Sin resultados.'}
+                  </p>
                 )}
               </div>
             </div>
@@ -392,9 +450,48 @@ function SlotEditorBody({
             onClick={() => void save()}
             disabled={!valid || saving}
           >
-            {saving ? 'Guardando…' : 'Guardar'}
+            {saving ? 'Guardando…' : adding ? 'Añadir' : 'Guardar'}
           </Button>
         </div>
+
+        {!adding && (
+          <div className="border-t border-hairline pt-3">
+            {!removable ? (
+              <p className="text-[12px] text-ink-muted">
+                No se puede quitar: es el unico ejercicio de este dia. Cambialo por otro.
+              </p>
+            ) : removing ? (
+              <div className="space-y-2">
+                <p className="text-[12px] leading-relaxed text-ink-secondary">
+                  Saldra de la rutina y de tu ciclo en curso, en todas las semanas. Las series que ya
+                  registraste se conservan en el historial del ejercicio.
+                </p>
+                <div className="flex gap-2">
+                  <Button className="flex-1" onClick={() => setRemoving(false)} disabled={saving}>
+                    No quitar
+                  </Button>
+                  <Button
+                    variant="danger"
+                    className="flex-1"
+                    disabled={saving}
+                    onClick={async () => {
+                      setSaving(true)
+                      await removeSlot(routineId, slot.slotId)
+                      setSaving(false)
+                      onClose()
+                    }}
+                  >
+                    Si, quitar
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button variant="danger" className="w-full" onClick={() => setRemoving(true)}>
+                Quitar de la rutina
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </Sheet>
   )

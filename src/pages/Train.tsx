@@ -34,7 +34,7 @@ import { RestBar } from '@/components/RestBar'
 import { ChipSelect, rangeValues } from '@/components/ChipSelect'
 import { TimeField } from '@/components/TimeField'
 import { ExerciseDemo } from '@/components/ExerciseDemo'
-import { SlotEditorSheet } from '@/components/SlotEditor'
+import { SlotAddSheet, SlotEditorSheet } from '@/components/SlotEditor'
 import { Badge, Button, Card, EmptyState, Sheet } from '@/components/ui'
 
 /* ============================================================================
@@ -76,16 +76,16 @@ export default function Train() {
   const pos = trainPos && cycle && trainPos.cycleId === cycle.id ? trainPos : null
   const week = pos ? pos.week : currentWeek
   const dayIdx = pos ? pos.dayIdx : 0
-  const exIdx = pos ? pos.exIdx : 0
   const updatePos = (patch: Partial<{ week: number; dayIdx: number; exIdx: number }>) => {
     if (!cycle) return
-    setTrainPos({ cycleId: cycle.id, week, dayIdx, exIdx, ...patch })
+    setTrainPos({ cycleId: cycle.id, week, dayIdx, exIdx: pos ? pos.exIdx : 0, ...patch })
   }
 
   const [picker, setPicker] = useState(false)
   const [demo, setDemo] = useState<{ exercise: Exercise; note?: string } | null>(null)
   const [swapping, setSwapping] = useState<{ slot: Slot; exercise: Exercise } | null>(null)
   const [editing, setEditing] = useState<Slot | null>(null)
+  const [addingAfter, setAddingAfter] = useState<string | null>(null)
 
   if (!cycle) {
     return (
@@ -104,7 +104,9 @@ export default function Train() {
   const routine = cycle.routineSnapshot
   const day = routine.days[Math.min(dayIdx, routine.days.length - 1)]
   const slots = slotsOfDay(day, week)
-  const slot = slots[Math.min(exIdx, slots.length - 1)]
+  // Acotado: al quitar el ultimo ejercicio, la posicion guardada se sale
+  const exIdx = Math.min(pos ? pos.exIdx : 0, slots.length - 1)
+  const slot = slots[exIdx]
   // En dias que alternan sesiones, cual toca esta semana
   const variant = day.blocks.find((b) => b.weeks && b.label && blockInWeek(b, week))?.label
 
@@ -276,6 +278,12 @@ export default function Train() {
             )
           })}
         </div>
+        <button
+          onClick={() => setAddingAfter(slots[slots.length - 1].slotId)}
+          className="w-full border-t border-hairline px-4 py-3 text-[13px] font-medium text-accent hover:bg-surface-sunken"
+        >
+          + Añadir ejercicio
+        </button>
       </Card>
 
       {/* ── Cierre de sesion ── */}
@@ -336,6 +344,13 @@ export default function Train() {
         slot={editing}
         fromWeek={week}
         onClose={() => setEditing(null)}
+      />
+
+      <SlotAddSheet
+        routineId={cycle.routineId}
+        afterSlotId={addingAfter}
+        onAdded={() => updatePos({ exIdx: slots.length })}
+        onClose={() => setAddingAfter(null)}
       />
     </div>
   )
@@ -913,7 +928,7 @@ function SwapSheet({
   return (
     <Sheet open onClose={onClose} title="Cambiar ejercicio">
       <Button variant="primary" className="mb-3 w-full" onClick={onEditPermanent}>
-        Cambiar o editar para siempre
+        Cambiar, editar o quitar para siempre
       </Button>
 
       <p className="mb-3 text-[12px] leading-relaxed text-ink-secondary">

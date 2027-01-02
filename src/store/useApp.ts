@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { Exercise } from '@/types/catalog'
 import type { Routine, Slot } from '@/types/routine'
-import { routineSchema } from '@/types/routine'
+import { routineSchema, withoutSlot, withSlotAfter } from '@/types/routine'
 import type {
   BodyMetric,
   BodyMetricKey,
@@ -38,6 +38,11 @@ interface TrainPos {
 
 /** Campos de un ejercicio de la rutina que se pueden editar de forma permanente. */
 export type SlotPatch = Partial<Pick<Slot, 'exerciseId' | 'sets' | 'repRange' | 'metric' | 'restSec' | 'notes'>>
+
+function withCustomExercise(routine: Routine, exercise?: Exercise): Routine {
+  if (!exercise || routine.customExercises.some((e) => e.id === exercise.id)) return routine
+  return { ...routine, customExercises: [...routine.customExercises, exercise] }
+}
 
 function applySlotPatch(
   routine: Routine,
@@ -118,6 +123,16 @@ interface AppState {
     fromWeek?: number,
     customExercise?: Exercise,
   ) => Promise<void>
+
+  /** Anade un ejercicio despues de otro, en la plantilla y en el ciclo activo. */
+  addSlot: (
+    routineId: string,
+    afterSlotId: string,
+    slot: Omit<Slot, 'slotId'>,
+    customExercise?: Exercise,
+  ) => Promise<void>
+  /** Quita un ejercicio de la plantilla y del ciclo activo. Las series registradas se conservan. */
+  removeSlot: (routineId: string, slotId: string) => Promise<void>
 
   setOverride: (week: number, slotId: string, exerciseId: string, reason?: string) => Promise<void>
   clearOverride: (week: number, slotId: string) => Promise<void>
@@ -349,6 +364,32 @@ export const useApp = create<AppState>((set, get) => ({
           }
         }
       }
+    }
+    await get().refresh()
+  },
+
+  async addSlot(routineId, afterSlotId, input, customExercise) {
+    const { routines, cycle } = get()
+    // Id nuevo siempre: reutilizar el de un ejercicio quitado heredaria su historial
+    const slot: Slot = { ...input, slotId: `slot-${db.newId()}` }
+    const add = (r: Routine) => withCustomExercise(withSlotAfter(r, afterSlotId, slot), customExercise)
+
+    const template = routines.find((r) => r.id === routineId)
+    if (template) await db.saveRoutine(add(template))
+    if (cycle && cycle.routineId === routineId) {
+      await db.saveCycle({ ...cycle, routineSnapshot: add(cycle.routineSnapshot) })
+    }
+    await get().refresh()
+  },
+
+  async removeSlot(routineId, slotId) {
+    const { routines, cycle } = get()
+    const template = routines.find((r) => r.id === routineId)
+    const nextTemplate = template && withoutSlot(template, slotId)
+    if (nextTemplate) await db.saveRoutine(nextTemplate)
+    if (cycle && cycle.routineId === routineId) {
+      const next = withoutSlot(cycle.routineSnapshot, slotId)
+      if (next) await db.saveCycle({ ...cycle, routineSnapshot: next })
     }
     await get().refresh()
   },

@@ -10,7 +10,7 @@ import {
   type Routine,
   type Slot,
 } from '@/types/routine'
-import { SlotEditorSheet } from '@/components/SlotEditor'
+import { SlotAddSheet, SlotEditorSheet } from '@/components/SlotEditor'
 import type { Cycle } from '@/types/logs'
 import { Badge, Button, Card, NumberField, SectionTitle, Sheet } from '@/components/ui'
 import { formatLong, mondayOfCurrentWeek } from '@/lib/date'
@@ -483,13 +483,14 @@ function DetailSheet({
 }) {
   const catalog = useCatalog()
   const [editing, setEditing] = useState<Slot | null>(null)
+  const [addingAfter, setAddingAfter] = useState<string | null>(null)
   if (!routine) return null
 
   return (
     <>
     <Sheet open onClose={onClose} title={routine.name}>
       <div className="space-y-4">
-        <p className="text-[11px] text-ink-muted">Toca un ejercicio para cambiarlo o editarlo.</p>
+        <p className="text-[11px] text-ink-muted">Toca un ejercicio para cambiarlo, editarlo o quitarlo.</p>
         {routine.days.map((d) => (
           <div key={d.id}>
             <div className="flex items-baseline justify-between gap-2">
@@ -524,6 +525,15 @@ function DetailSheet({
                   </span>
                 </button>
                 ))}
+                {/* En dias alternos, un boton por sesion; si no, uno al final */}
+                {(b.weeks || bi === d.blocks.length - 1) && (
+                  <button
+                    onClick={() => setAddingAfter(b.exercises[b.exercises.length - 1].slotId)}
+                    className="w-full rounded-md px-1.5 py-1.5 text-left text-[12px] font-medium text-accent hover:bg-surface-sunken"
+                  >
+                    + Añadir ejercicio
+                  </button>
+                )}
                 </div>
               ))}
             </div>
@@ -547,6 +557,11 @@ function DetailSheet({
       </div>
     </Sheet>
     <SlotEditorSheet routineId={routine.id} slot={editing} fromWeek={fromWeek} onClose={() => setEditing(null)} />
+    <SlotAddSheet
+      routineId={routine.id}
+      afterSlotId={addingAfter}
+      onClose={() => setAddingAfter(null)}
+    />
     </>
   )
 }

@@ -287,6 +287,40 @@ export function findSlot(routine: Routine, slotId: string): { day: Day; slot: Sl
   return allSlots(routine).find((x) => x.slot.slotId === slotId)
 }
 
+/**
+ * Rutina con un ejercicio nuevo justo despues de otro. Si ese otro esta en un
+ * bloque de semanas alternas, el nuevo entra en el mismo bloque (misma sesion
+ * A o B); si no, va en un bloque propio para no colarse en una superserie.
+ */
+export function withSlotAfter(routine: Routine, afterSlotId: string, slot: Slot): Routine {
+  return {
+    ...routine,
+    days: routine.days.map((d) => ({
+      ...d,
+      blocks: d.blocks.flatMap((b): Block[] => {
+        const i = b.exercises.findIndex((s) => s.slotId === afterSlotId)
+        if (i < 0) return [b]
+        if (b.weeks) {
+          return [{ ...b, exercises: [...b.exercises.slice(0, i + 1), slot, ...b.exercises.slice(i + 1)] }]
+        }
+        return [b, { type: 'single', exercises: [slot] }]
+      }),
+    })),
+  }
+}
+
+/** Rutina sin ese ejercicio, o null si dejaria un dia vacio alguna semana. */
+export function withoutSlot(routine: Routine, slotId: string): Routine | null {
+  const days = routine.days.map((d) => ({
+    ...d,
+    blocks: d.blocks
+      .map((b) => ({ ...b, exercises: b.exercises.filter((s) => s.slotId !== slotId) }))
+      .filter((b) => b.exercises.length > 0),
+  }))
+  if (days.some((d) => [1, 2].some((week) => slotsOfDay(d, week).length === 0))) return null
+  return { ...routine, days }
+}
+
 /** Numero de semana de descarga resuelto, o null si la rutina no tiene. */
 export function deloadWeek(routine: Routine): number | null {
   if (!routine.deload) return null
